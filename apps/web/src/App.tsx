@@ -51,7 +51,7 @@ export default function App() {
                 onChange={(e) => {
                   if (e.target.value === 'nextAvailable') {
                     api.sortedByNextAvailable().then(setList).catch((err) =>
-                      setSortNote(`sorted-by-next-available → ${err.status}: route not added yet (see docs/specs/)`));
+                      setSortNote(`sorted-by-next-available → ${err.status}: route not added yet (spec is in the exercise slides)`));
                   } else { setSortNote(''); api.consultations().then(setList); }
                 }}
               >

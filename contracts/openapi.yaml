@@ -52,7 +52,7 @@ paths:
         '201': { description: Created }
   /api/consultations/sorted-by-next-available:
     get:
-      summary: Consultations ordered by earliest available doctor (NEW ROUTE — added by the exercises, 404 until then; spec in docs/specs/sort-by-next-available-doctor.md)
+      summary: Consultations ordered by earliest available doctor (NEW ROUTE — added by the exercises, 404 until then; spec is in the exercise slides of the training repo)
       parameters:
         - name: X-PoleNordID-Token
           in: header

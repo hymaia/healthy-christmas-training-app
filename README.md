@@ -36,4 +36,4 @@ npm run test:contract  # API must be running on :8080
 ## Training status
 
 The API is **complete** and works end-to-end (messaging, statuses, doctor pool).
-Exercises **add new features as new routes** — e.g. `GET /api/consultations/sorted-by-next-available` (spec in `docs/specs/sort-by-next-available-doctor.md`) returns 404 until added.
+Exercises **add new features as new routes** — e.g. `GET /api/consultations/sorted-by-next-available` returns 404 until added (the spec is in the exercise slides of the training repo).
