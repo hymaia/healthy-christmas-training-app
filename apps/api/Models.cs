@@ -9,6 +9,9 @@ public class Doctor
     public string Name { get; set; } = "";
     // Real availability timestamp. Wait-time labels ("under 10 min"…) are computed, never stored.
     public DateTime NextAvailableAt { get; set; }
+
+    public bool IsAvailableWithinMinutes(int minutes) =>
+        (NextAvailableAt - DateTime.UtcNow).TotalSeconds <= minutes;
 }
 
 public class Consultation

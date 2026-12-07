@@ -21,10 +21,12 @@ User CurrentUser(HttpContext ctx)
 
 app.MapGet("/api/me", (HttpContext ctx) => Results.Ok(CurrentUser(ctx)));
 
-app.MapGet("/api/doctors", (AppDb db) =>
+app.MapGet("/api/doctors", (AppDb db, int? availableWithin) =>
 {
     var now = DateTime.UtcNow;
-    var list = db.Doctors.OrderBy(d => d.NextAvailableAt).Select(d => new
+    var doctors = db.Doctors.AsEnumerable();
+    if (availableWithin is int minutes) doctors = doctors.Where(d => d.IsAvailableWithinMinutes(minutes));
+    var list = doctors.OrderBy(d => d.NextAvailableAt).Select(d => new
     {
         d.Id, d.Name, d.NextAvailableAt,
         MinutesUntil = (int)Math.Ceiling((d.NextAvailableAt - now).TotalMinutes),
@@ -88,6 +90,7 @@ app.MapPost("/api/consultations/{id:int}/messages", (int id, NewMessage body, Ap
     };
     db.Messages.Add(m);
     db.SaveChanges();
+    app.Logger.LogInformation("New message {MessageId} on consultation {ConsultationId} from {Sender}: {Body}", m.Id, id, me.Handle, m.Body);
     return Results.Created($"/api/messages/{m.Id}", m);
 });
 
@@ -132,6 +135,21 @@ public class AppDb : DbContext
     public DbSet<Consultation> Consultations => Set<Consultation>();
     public DbSet<Message> Messages => Set<Message>();
 }
+
+// Same list as GET /api/consultations. Reuse it instead of rewriting the query.
+public static class ConsultationQueries
+{
+    public static List<ConsultationListItem> ForUser(AppDb db, User me) =>
+        db.Consultations.Include(c => c.Messages)
+            .Where(c => me.Role != "elf" || c.ElfId == me.Handle)
+            .OrderBy(c => c.CreatedAt)
+            .Select(c => new ConsultationListItem(
+                c.Id, c.Title, c.ElfId, c.Severity,
+                c.Messages.Count(m => m.Status == MessageStatus.unread)))
+            .ToList();
+}
+
+public record ConsultationListItem(int Id, string Title, string ElfId, SeverityLevel Severity, int UnreadCount);
 
 public static class Seed
 {

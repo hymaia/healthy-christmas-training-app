@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api, type ConsultationDetail, type ConsultationSummary, type Doctor, type User } from './api';
+import { waitLabel as doctorWaitLabel } from './api/doctors';
+import ConsultationRow from './components/ConsultationRow';
 
-const STATUS_LABEL: Record<number, { label: string; cls: string }> = {
-  0: { label: 'unread', cls: 'b-unread' },
-  1: { label: 'read', cls: 'b-read' },
-  2: { label: 'answered', cls: 'b-answered' },
-};
+
 const waitLabel = (min: number) =>
   min < 10 ? 'under 10 minutes' : min < 30 ? 'between 10 and 30 minutes' : min < 60 ? 'between 30 and 60 minutes' : 'over 60 minutes';
 
@@ -60,19 +58,10 @@ export default function App() {
             </div>
           )}
           {list.map(c => (
-            <div key={c.id} className={'row' + (current?.id === c.id ? ' active' : '')} onClick={() => api.consultation(c.id).then(setCurrent)}>
-              <div className="t">
-                <span>{c.title}</span>
-                <span>
-                  {c.priority && <span className={'chip c-' + c.priority}>{c.priority}</span>}
-                  <span className={'badge ' + STATUS_LABEL[c.status]?.cls}>{STATUS_LABEL[c.status]?.label}{c.unreadCount > 0 ? ` · ${c.unreadCount}` : ''}</span>
-                </span>
-              </div>
-              <div className="p">#{c.id} · {c.elfId} · {c.age} ans · {new Date(c.createdAt).toLocaleString()}</div>
-            </div>
+            <ConsultationRow key={c.id} c={c} active={current?.id === c.id} onOpen={() => api.consultation(c.id).then(setCurrent)} />
           ))}
         </div>
-        {current ? <Thread c={current} me={me} onChanged={() => api.consultation(current.id).then(setCurrent)} /> : <div className="thread"><p className="meta">Select a consultation.</p></div>}
+        {current ? <Thread c={current} me={me} nextDoc={nextDoc} onChanged={() => api.consultation(current.id).then(setCurrent)} /> : <div className="thread"><p className="meta">Select a consultation.</p></div>}
       </div>
     </>
   );
@@ -91,7 +80,7 @@ function Login({ onLogin }: { onLogin: (h: string) => void }) {
   );
 }
 
-function Thread({ c, me, onChanged }: { c: ConsultationDetail; me: User; onChanged: () => void }) {
+function Thread({ c, me, nextDoc, onChanged }: { c: ConsultationDetail; me: User; nextDoc?: Doctor; onChanged: () => void }) {
   const [draft, setDraft] = useState('');
   const [err, setErr] = useState('');
 
@@ -124,6 +113,7 @@ function Thread({ c, me, onChanged }: { c: ConsultationDetail; me: User; onChang
         <div className="bar">
           <button className="btn" disabled={!draft.trim()} onClick={send}>Send 🎁</button>
         </div>
+        {me.role === 'elf' && nextDoc && <div className="note">A doctor can answer in {doctorWaitLabel(nextDoc)}.</div>}
         {err && <div className="note">{err}</div>}
       </div>
     </div>
