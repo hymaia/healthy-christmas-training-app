@@ -49,14 +49,14 @@ export default function App() {
                 style={{ width: '100%', padding: '8px', borderRadius: 8, border: '1px solid var(--line)' }}
                 defaultValue=""
                 onChange={(e) => {
-                  if (e.target.value === 'nextAvailable') {
-                    api.sortedByNextAvailable().then(setList).catch((err) =>
-                      setSortNote(`sorted-by-next-available → ${err.status}: route not added yet (spec is in the exercise slides)`));
+                  if (e.target.value === 'workshops') {
+                    api.workshops().then(() => setSortNote('')).catch((err) =>
+                      setSortNote(`GET /api/workshops → ${err.status}: route not added yet (spec is in the exercise slides)`));
                   } else { setSortNote(''); api.consultations().then(setList); }
                 }}
               >
                 <option value="">Sort: newest first</option>
-                <option value="nextAvailable">Sort: next available doctor</option>
+                <option value="workshops">Filter: by workshop</option>
               </select>
               {sortNote && <div className="note" style={{ padding: '6px 4px 0' }}>{sortNote}</div>}
             </div>

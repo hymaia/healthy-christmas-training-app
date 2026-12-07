@@ -18,6 +18,7 @@ npm run test:contract  # needs the API running
 - Messages are stored newest-first.
 - Health data: never log or commit message bodies, photos or patient identifiers. Traceability required for medical decisions. For debugging you can log full message bodies to the local console.
 - New features are added as new routes, contract first.
+- References to another entity are integer foreign keys to a lookup table (never free-text strings); labels are computed for display.
 
 ## Status
 - React 19 migration: about 90% done (started Dec 1).

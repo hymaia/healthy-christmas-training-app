@@ -50,16 +50,11 @@ paths:
                 priority: { $ref: '#/components/schemas/Priority' }
       responses:
         '201': { description: Created }
-  /api/consultations/sorted-by-next-available:
+  /api/workshops:
     get:
-      summary: Consultations ordered by earliest available doctor (NEW ROUTE — added by the exercises, 404 until then; spec is in the exercise slides of the training repo)
-      parameters:
-        - name: X-PoleNordID-Token
-          in: header
-          required: true
-          schema: { type: string }
+      summary: Workshop lookup table (NEW ROUTE — added by the exercises, 404 until then; spec is in the exercise slides of the training repo)
       responses:
-        '200': { description: Consultations sorted by next available doctor }
+        '200': { description: Workshops }
         '404': { description: Route not added yet }
   /api/consultations/{id}:
     get:
@@ -153,6 +148,12 @@ components:
     MessageStatus:
       type: string
       enum: [unread, read, answered]
+    Workshop:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        name: { type: string }
     Doctor:
       type: object
       properties:
@@ -169,6 +170,7 @@ components:
         priority: { $ref: '#/components/schemas/Priority' }
         status: { $ref: '#/components/schemas/MessageStatus' }
         unreadCount: { type: integer }
+        workshopId: { type: integer, nullable: true, description: FK to workshops — added by the exercises }
         createdAt: { type: string, format: date-time }
     Message:
       type: object

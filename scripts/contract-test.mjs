@@ -61,8 +61,8 @@ await check('PATCH /api/messages/{id}/status works', async () => {
   assert(r.status === 200, `status ${r.status}`);
 });
 
-await check('GET /api/consultations/sorted-by-next-available is 404 until the exercises add the route', async () => {
-  const r = await fetch(`${base}/api/consultations/sorted-by-next-available`, { headers: h });
+await check('GET /api/workshops is 404 until the exercises add the route', async () => {
+  const r = await fetch(`${base}/api/workshops`, { headers: h });
   assert(r.status === 404, `expected 404, got ${r.status}`);
 });
 
