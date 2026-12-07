@@ -49,14 +49,12 @@ export default function App() {
                 style={{ width: '100%', padding: '8px', borderRadius: 8, border: '1px solid var(--line)' }}
                 defaultValue=""
                 onChange={(e) => {
-                  if (e.target.value === 'workshops') {
-                    api.workshops().then(() => setSortNote('')).catch((err) =>
-                      setSortNote(`GET /api/workshops → ${err.status}: route not added yet (spec is in the exercise slides)`));
-                  } else { setSortNote(''); api.consultations().then(setList); }
+                  setSortNote(e.target.value ? 'priority filter not in the system yet — spec is in the exercise slides' : '');
+                  api.consultations(e.target.value || undefined).then(setList);
                 }}
               >
                 <option value="">Sort: newest first</option>
-                <option value="workshops">Filter: by workshop</option>
+                <option value="URGENT">Filter: priority = URGENT</option>
               </select>
               {sortNote && <div className="note" style={{ padding: '6px 4px 0' }}>{sortNote}</div>}
             </div>
@@ -66,11 +64,11 @@ export default function App() {
               <div className="t">
                 <span>{c.title}</span>
                 <span>
-                  <span className={'chip c-' + c.priority}>{c.priority}</span>
+                  {c.priority && <span className={'chip c-' + c.priority}>{c.priority}</span>}
                   <span className={'badge ' + STATUS_LABEL[c.status]?.cls}>{STATUS_LABEL[c.status]?.label}{c.unreadCount > 0 ? ` · ${c.unreadCount}` : ''}</span>
                 </span>
               </div>
-              <div className="p">#{c.id} · {c.elfId} · {new Date(c.createdAt).toLocaleString()}</div>
+              <div className="p">#{c.id} · {c.elfId} · {c.age} ans · {new Date(c.createdAt).toLocaleString()}</div>
             </div>
           ))}
         </div>
@@ -95,19 +93,18 @@ function Login({ onLogin }: { onLogin: (h: string) => void }) {
 
 function Thread({ c, me, onChanged }: { c: ConsultationDetail; me: User; onChanged: () => void }) {
   const [draft, setDraft] = useState('');
-  const [prio, setPrio] = useState<'LOW' | 'NORMAL' | 'URGENT'>(c.priority);
   const [err, setErr] = useState('');
 
   const send = async () => {
     setErr('');
-    try { await api.sendMessage(c.id, draft, prio); setDraft(''); onChanged(); }
+    try { await api.sendMessage(c.id, draft); setDraft(''); onChanged(); }
     catch (e: any) { setErr(e.message); }
   };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <div className="thread" style={{ flex: 1 }}>
-        <h1>{c.title}<span className={'chip c-' + c.priority}>{c.priority}</span></h1>
+        <h1>{c.title}{c.priority && <span className={'chip c-' + c.priority}>{c.priority}</span>}</h1>
         <div className="meta">Consultation #{c.id} · opened {new Date(c.createdAt).toLocaleString()} · {c.elfId}</div>
         {c.messages.map(m => (
           <div key={m.id} className={'msg ' + (m.sender.startsWith('dr.') ? 'doc' : 'elf')}>
@@ -125,9 +122,6 @@ function Thread({ c, me, onChanged }: { c: ConsultationDetail; me: User; onChang
       <div className="sendbox">
         <textarea value={draft} onChange={e => setDraft(e.target.value)} placeholder="Write a message… (async, no live chat)" />
         <div className="bar">
-          <select value={prio} onChange={e => setPrio(e.target.value as any)} style={{ padding: '8px', borderRadius: 8, border: '1px solid var(--line)' }}>
-            <option>LOW</option><option>NORMAL</option><option>URGENT</option>
-          </select>
           <button className="btn" disabled={!draft.trim()} onClick={send}>Send 🎁</button>
         </div>
         {err && <div className="note">{err}</div>}

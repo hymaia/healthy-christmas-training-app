@@ -31,11 +31,13 @@ await check('GET /api/doctors returns pool with nextAvailableAt', async () => {
   assert(typeof list[0].nextAvailableAt === 'string' && typeof list[0].minutesUntil === 'number', 'bad doctor shape');
 });
 
-await check('GET /api/consultations returns list with enum priority', async () => {
+await check('GET /api/consultations returns list with age and enum severity', async () => {
   const r = await fetch(`${base}/api/consultations`, { headers: h });
   assert(r.status === 200, `status ${r.status}`);
   const list = await r.json();
-  assert(list.length > 0 && ['LOW', 'NORMAL', 'URGENT'].includes(list[0].priority), `priority not enum: ${list[0].priority}`);
+  assert(list.length > 0, 'empty list');
+  assert(typeof list[0].age === 'number', `age not numeric: ${list[0].age}`);
+  assert(['LOW', 'MEDIUM', 'HIGH'].includes(list[0].severity), `severity not enum: ${list[0].severity}`);
 });
 
 await check('GET /api/consultations/{id} returns thread', async () => {
@@ -48,7 +50,7 @@ await check('GET /api/consultations/{id} returns thread', async () => {
 await check('POST /api/consultations/{id}/messages works (201)', async () => {
   const r = await fetch(`${base}/api/consultations/1042/messages`, {
     method: 'POST', headers: { ...h, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ body: 'contract test ping', priority: 'NORMAL' }),
+    body: JSON.stringify({ body: 'contract test ping' }),
   });
   assert(r.status === 201, `expected 201, got ${r.status}`);
 });
@@ -61,9 +63,10 @@ await check('PATCH /api/messages/{id}/status works', async () => {
   assert(r.status === 200, `status ${r.status}`);
 });
 
-await check('GET /api/workshops is 404 until the exercises add the route', async () => {
-  const r = await fetch(`${base}/api/workshops`, { headers: h });
-  assert(r.status === 404, `expected 404, got ${r.status}`);
+await check('GET /api/consultations?priority=URGENT is ignored until the exercises add the column', async () => {
+  const all = await (await fetch(`${base}/api/consultations`, { headers: h })).json();
+  const filtered = await (await fetch(`${base}/api/consultations?priority=URGENT`, { headers: h })).json();
+  assert(filtered.length === all.length, 'priority filter should be a no-op for now');
 });
 
 await check('GET /api/fixtures/thread returns fixture', async () => {

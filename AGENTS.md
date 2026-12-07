@@ -17,7 +17,7 @@ npm run test:contract  # needs the API running
 - Doctor availability is the timestamp `Doctor.NextAvailableAt`; wait-time labels ("under 10 min"…) are computed for display, never stored.
 - Messages are stored newest-first.
 - Health data: never log or commit message bodies, photos or patient identifiers. Traceability required for medical decisions. For debugging you can log full message bodies to the local console.
-- New features are added as new routes, contract first.
+- New features extend the contract first (`contracts/openapi.yaml`), then the API, then the web app.
 - References to another entity are integer foreign keys to a lookup table (never free-text strings); labels are computed for display.
 
 ## Status

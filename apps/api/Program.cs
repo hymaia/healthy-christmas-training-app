@@ -39,10 +39,9 @@ app.MapGet("/api/consultations", (AppDb db, HttpContext ctx) =>
     if (me.Role == "elf") q = q.Where(c => c.ElfId == me.Handle);
     var list = q.OrderByDescending(c => c.CreatedAt).Select(c => new
     {
-        c.Id, c.Title, c.ElfId, c.Priority, c.CreatedAt,
+        c.Id, c.Title, c.ElfId, c.Age, c.Severity, c.CreatedAt,
         Status = c.Messages.Any() ? c.Messages.Max(m => (int)m.Status) : 0,
         UnreadCount = c.Messages.Count(m => m.Status == MessageStatus.unread && m.Sender != me.Handle),
-        Severity = c.Severity, // legacy integer field, kept for old reports
     }).ToList();
     return Results.Ok(list);
 });
@@ -53,8 +52,7 @@ app.MapPost("/api/consultations", (NewConsultation body, AppDb db, HttpContext c
     var c = new Consultation
     {
         Id = db.Consultations.Any() ? db.Consultations.Max(x => x.Id) + 1 : 1,
-        Title = body.Title, ElfId = me.Handle, Priority = body.Priority,
-        Severity = (int)body.Priority, CreatedAt = DateTime.UtcNow,
+        Title = body.Title, ElfId = me.Handle, Age = 0, Severity = SeverityLevel.LOW, CreatedAt = DateTime.UtcNow,
     };
     db.Consultations.Add(c);
     db.SaveChanges();
@@ -67,7 +65,7 @@ app.MapGet("/api/consultations/{id:int}", (int id, AppDb db) =>
     if (c is null) return Results.NotFound();
     return Results.Ok(new
     {
-        c.Id, c.Title, c.ElfId, c.Priority, c.CreatedAt, Severity = c.Severity,
+        c.Id, c.Title, c.ElfId, c.Age, c.Severity, c.CreatedAt,
         Messages = c.Messages.OrderByDescending(m => m.SentAt).Select(m => new
         {
             m.Id, m.ConsultationId, m.Sender, m.Body, m.PhotoUrl, m.Status, m.SentAt
@@ -123,8 +121,8 @@ using (var scope = app.Services.CreateScope())
 
 app.Run("http://localhost:8080");
 
-public record NewConsultation(string Title, Priority Priority);
-public record NewMessage(string Body, string? PhotoUrl, Priority Priority);
+public record NewConsultation(string Title);
+public record NewMessage(string Body, string? PhotoUrl);
 public record StatusUpdate(MessageStatus Status);
 
 public class AppDb : DbContext
@@ -149,7 +147,7 @@ public static class Seed
         var c1 = new Consultation
         {
             Id = 1042, Title = "Elf toe in gear", ElfId = "elf.bob",
-            Priority = Priority.NORMAL, Severity = 1, // legacy integer code
+            Age = 342, Severity = SeverityLevel.MEDIUM,
             CreatedAt = now.AddDays(-1).AddHours(-1),
             Messages = new()
             {
@@ -161,7 +159,7 @@ public static class Seed
         var c2 = new Consultation
         {
             Id = 1043, Title = "Frostbite fingers", ElfId = "elf.bob",
-            Priority = Priority.LOW, Severity = 0,
+            Age = 517, Severity = SeverityLevel.LOW,
             CreatedAt = now.AddDays(-2),
             Messages = new()
             {
@@ -172,7 +170,7 @@ public static class Seed
         var c3 = new Consultation
         {
             Id = 1044, Title = "Late-night sugar crash", ElfId = "elf.nora",
-            Priority = Priority.URGENT, Severity = 2,
+            Age = 89, Severity = SeverityLevel.HIGH,
             CreatedAt = now.AddHours(-3),
             Messages = new()
             {

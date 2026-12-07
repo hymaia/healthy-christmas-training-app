@@ -1,6 +1,6 @@
 namespace PoleNordSante.Api;
 
-public enum Priority { LOW, NORMAL, URGENT }
+public enum SeverityLevel { LOW, MEDIUM, HIGH }
 public enum MessageStatus { unread, read, answered }
 
 public class Doctor
@@ -16,9 +16,10 @@ public class Consultation
     public int Id { get; set; }
     public string Title { get; set; } = "";
     public string ElfId { get; set; } = "";
-    public Priority Priority { get; set; }
-    // Legacy column kept for old reports: integer severity codes 0/1/2.
-    public int Severity { get; set; }
+    public int Age { get; set; }               // elf age in years — numeric, not a label
+    public SeverityLevel Severity { get; set; } // enum, not an integer code
+    // Priority (LOW | NORMAL | URGENT) is intentionally NOT in the system yet:
+    // it is the feature the exercises add (new column + filter).
     public DateTime CreatedAt { get; set; }
     public List<Message> Messages { get; set; } = new();
 }

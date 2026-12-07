@@ -36,4 +36,4 @@ npm run test:contract  # API must be running on :8080
 ## Training status
 
 The API is **complete** and works end-to-end (messaging, statuses, doctor pool).
-Exercises **add new features as new routes + DB columns** — e.g. `GET /api/workshops` returns 404 until added, and consultations gain a `workshopId` column (the spec is in the exercise slides of the training repo).
+Exercises **add new features on top of the complete API** — e.g. a `priority` column on consultations + `?priority=` filter (spec in the exercise slides of the training repo).

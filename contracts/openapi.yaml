@@ -29,6 +29,11 @@ paths:
           in: header
           required: true
           schema: { type: string }
+        - name: priority
+          in: query
+          required: false
+          schema: { type: string, enum: [LOW, NORMAL, URGENT] }
+          description: EXERCISE TARGET — filter by priority once the column exists (currently ignored)
       responses:
         '200': { description: Consultation list with unread counts }
     post:
@@ -50,12 +55,9 @@ paths:
                 priority: { $ref: '#/components/schemas/Priority' }
       responses:
         '201': { description: Created }
-  /api/workshops:
+  /api/consultations:
     get:
-      summary: Workshop lookup table (NEW ROUTE — added by the exercises, 404 until then; spec is in the exercise slides of the training repo)
-      responses:
-        '200': { description: Workshops }
-        '404': { description: Route not added yet }
+      summary: (see above)
   /api/consultations/{id}:
     get:
       parameters:
@@ -104,7 +106,6 @@ paths:
               properties:
                 body: { type: string }
                 photoUrl: { type: string, nullable: true }
-                priority: { $ref: '#/components/schemas/Priority' }
       responses:
         '201': { description: Message created }
   /api/messages/{id}/status:
@@ -142,9 +143,9 @@ paths:
         '200': { description: Fixture thread }
 components:
   schemas:
-    Priority:
+    SeverityLevel:
       type: string
-      enum: [LOW, NORMAL, URGENT]
+      enum: [LOW, MEDIUM, HIGH]
     MessageStatus:
       type: string
       enum: [unread, read, answered]
@@ -167,10 +168,11 @@ components:
         id: { type: integer }
         title: { type: string }
         elfId: { type: string }
-        priority: { $ref: '#/components/schemas/Priority' }
+        age: { type: integer, description: elf age in years }
+        severity: { $ref: '#/components/schemas/SeverityLevel' }
         status: { $ref: '#/components/schemas/MessageStatus' }
         unreadCount: { type: integer }
-        workshopId: { type: integer, nullable: true, description: FK to workshops — added by the exercises }
+        priority: { type: string, enum: [LOW, NORMAL, URGENT], nullable: true, description: added by the exercises }
         createdAt: { type: string, format: date-time }
     Message:
       type: object
