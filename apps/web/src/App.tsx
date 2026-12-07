@@ -12,7 +12,7 @@ export default function App() {
   const [list, setList] = useState<ConsultationSummary[]>([]);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [current, setCurrent] = useState<ConsultationDetail | null>(null);
-  const [sortNote, setSortNote] = useState('');
+  const [oldestFirst, setOldestFirst] = useState(false);
 
   const refresh = () => {
     api.consultations().then(setList);
@@ -46,18 +46,14 @@ export default function App() {
               <select
                 style={{ width: '100%', padding: '8px', borderRadius: 8, border: '1px solid var(--line)' }}
                 defaultValue=""
-                onChange={(e) => {
-                  setSortNote(e.target.value ? 'priority filter not in the system yet — spec is in the exercise slides' : '');
-                  api.consultations(e.target.value || undefined).then(setList);
-                }}
+                onChange={(e) => setOldestFirst(e.target.value === 'oldest')}
               >
                 <option value="">Sort: newest first</option>
-                <option value="URGENT">Filter: priority = URGENT</option>
+                <option value="oldest">Sort: oldest first</option>
               </select>
-              {sortNote && <div className="note" style={{ padding: '6px 4px 0' }}>{sortNote}</div>}
             </div>
           )}
-          {list.map(c => (
+          {(oldestFirst ? [...list].reverse() : list).map(c => (
             <ConsultationRow key={c.id} c={c} active={current?.id === c.id} onOpen={() => api.consultation(c.id).then(setCurrent)} />
           ))}
         </div>
@@ -93,7 +89,7 @@ function Thread({ c, me, nextDoc, onChanged }: { c: ConsultationDetail; me: User
   return (
     <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <div className="thread" style={{ flex: 1 }}>
-        <h1>{c.title}{c.priority && <span className={'chip c-' + c.priority}>{c.priority}</span>}</h1>
+        <h1>{c.title}</h1>
         <div className="meta">Consultation #{c.id} · opened {new Date(c.createdAt).toLocaleString()} · {c.elfId}</div>
         {c.messages.map(m => (
           <div key={m.id} className={'msg ' + (m.sender.startsWith('dr.') ? 'doc' : 'elf')}>

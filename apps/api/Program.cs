@@ -112,7 +112,7 @@ app.MapDelete("/api/messages/{id:int}", (int id, AppDb db) =>
     return Results.NoContent();
 });
 
-// Fixed fixture for the Consultation Summarizer eval (exercise 3).
+// Fixed sample thread (consultation 1042), stable across restarts.
 app.MapGet("/api/fixtures/thread", () => Results.Ok(Fixtures.Thread));
 
 using (var scope = app.Services.CreateScope())
@@ -207,7 +207,6 @@ public static class Fixtures
         consultationId = 1042,
         title = "Elf toe in gear",
         elfId = "elf.bob",
-        priority = "NORMAL",
         messages = new[]
         {
             new { sender = "elf.bob", body = "My toe is stuck in the toy gear. It hurts when I walk to the workshop.", photoUrl = "photos/swollen_toe.jpg", sentAt = "2026-12-23T21:14:00Z" },

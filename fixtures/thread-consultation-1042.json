@@ -2,7 +2,6 @@
   "consultationId": 1042,
   "title": "Elf toe in gear",
   "elfId": "elf.bob",
-  "priority": "NORMAL",
   "messages": [
     { "sender": "elf.bob", "body": "My toe is stuck in the toy gear. It hurts when I walk to the workshop.", "photoUrl": "photos/swollen_toe.jpg", "sentAt": "2026-12-23T21:14:00Z" },
     { "sender": "dr.claus", "body": "Sorry to hear that! Can you still move the toe, and is there an open wound?", "photoUrl": null, "sentAt": "2026-12-24T08:02:00Z" },

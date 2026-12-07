@@ -2,7 +2,7 @@ export interface User { handle: string; role: 'elf' | 'doctor' | 'client' }
 export interface Doctor { id: number; name: string; nextAvailableAt: string; minutesUntil: number }
 export interface ConsultationSummary {
   id: number; title: string; elfId: string; age: number;
-  severity: 'LOW' | 'MEDIUM' | 'HIGH'; priority?: 'LOW' | 'NORMAL' | 'URGENT' | null;
+  severity: 'LOW' | 'MEDIUM' | 'HIGH';
   status: number; unreadCount: number; createdAt: string;
 }
 export interface Message {
@@ -25,7 +25,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   me: () => req<User>('/api/me'),
   doctors: () => req<Doctor[]>('/api/doctors'),
-  consultations: (sort?: string) => req<ConsultationSummary[]>(`/api/consultations${sort ? `?sort=${sort}` : ''}`),
+  consultations: () => req<ConsultationSummary[]>('/api/consultations'),
   consultation: (id: number) => req<ConsultationDetail>(`/api/consultations/${id}`),
   sendMessage: (id: number, body: string) =>
     req<Message>(`/api/consultations/${id}/messages`, {

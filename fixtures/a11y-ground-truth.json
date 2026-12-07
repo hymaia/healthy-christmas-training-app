@@ -1,9 +1,0 @@
-{
-  "description": "Planted a11y issues in apps/web — ground truth for the a11y-checker eval (exercise day 2)",
-  "issues": [
-    { "rule": "input-missing-label", "file": "apps/web/src/App.tsx", "detail": "login <input> has a placeholder but no associated <label>" },
-    { "rule": "select-missing-label", "file": "apps/web/src/App.tsx", "detail": "sort <select> has no associated <label>" },
-    { "rule": "select-missing-label", "file": "apps/web/src/App.tsx", "detail": "priority <select> in the sendbox has no associated <label>" },
-    { "rule": "clickable-div-missing-role", "file": "apps/web/src/App.tsx", "detail": "consultation .row uses onClick on a <div> without role/tabIndex/onKeyDown" }
-  ]
-}

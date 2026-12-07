@@ -7,7 +7,7 @@ Asynchronous messaging only (no live chat): message + optional injury photo, sta
 
 | App | Path | Stack | Port |
 |---|---|---|---|
-| API | `apps/api` | .NET 8 / C#, EF Core (InMemory for the training app), seeded on boot | 8080 |
+| API | `apps/api` | .NET 8 / C#, EF Core (InMemory), seeded on boot | 8080 |
 | Web | `apps/web` | React 18 + Vite + TypeScript | 5173 |
 
 The API contract lives in `contracts/openapi.yaml` (API first, source of truth).
@@ -32,8 +32,3 @@ npm run test:contract  # API must be running on :8080
 
 - `AGENTS.md` — conventions the agent must follow
 - `docs/design-system.md` + `docs/ds-preview.html` — UI/DS tokens and screens
-
-## Training status
-
-The API is **complete** and works end-to-end (messaging, statuses, doctor pool).
-Exercises **add new features on top of the complete API** — e.g. a `priority` column on consultations + `?priority=` filter (spec in the exercise slides of the training repo).

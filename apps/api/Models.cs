@@ -21,8 +21,6 @@ public class Consultation
     public string ElfId { get; set; } = "";
     public int Age { get; set; }               // elf age in years — numeric, not a label
     public SeverityLevel Severity { get; set; } // enum, not an integer code
-    // Priority (LOW | NORMAL | URGENT) is intentionally NOT in the system yet:
-    // it is the feature the exercises add (new column + filter).
     public DateTime CreatedAt { get; set; }
     public List<Message> Messages { get; set; } = new();
 }

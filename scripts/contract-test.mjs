@@ -63,12 +63,6 @@ await check('PATCH /api/messages/{id}/status works', async () => {
   assert(r.status === 200, `status ${r.status}`);
 });
 
-await check('GET /api/consultations?priority=URGENT is ignored until the exercises add the column', async () => {
-  const all = await (await fetch(`${base}/api/consultations`, { headers: h })).json();
-  const filtered = await (await fetch(`${base}/api/consultations?priority=URGENT`, { headers: h })).json();
-  assert(filtered.length === all.length, 'priority filter should be a no-op for now');
-});
-
 await check('GET /api/fixtures/thread returns fixture', async () => {
   const r = await fetch(`${base}/api/fixtures/thread`);
   assert(r.status === 200, `status ${r.status}`);

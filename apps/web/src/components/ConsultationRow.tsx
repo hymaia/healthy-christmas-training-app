@@ -24,7 +24,6 @@ export default function ConsultationRow({ c, active, onOpen }: { c: Consultation
       <div className="t">
         <span>{c.title}</span>
         <span>
-          {c.priority && <span className={'chip c-' + c.priority}>{c.priority}</span>}
           <span className={'badge ' + STATUS_LABEL[c.status]?.cls}>{STATUS_LABEL[c.status]?.label}{c.unreadCount > 0 ? ` · ${c.unreadCount}` : ''}</span>
         </span>
       </div>

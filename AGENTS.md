@@ -48,8 +48,8 @@ npm run test:contract  # needs the API running
 ```
 
 ## Conventions
-- A field with a fixed list of values is an `enum` in the contract, mirrored as a C# enum in the API and a string union in `apps/web/src/api.ts`: `SeverityLevel` (`LOW | MEDIUM | HIGH`), `MessageStatus`, and `Priority` (`LOW | NORMAL | URGENT`) once the exercises add it.
-- Triage rules (what makes a consultation `URGENT`) are in `docs/triage-rules.md`. Read it before touching priority.
+- A field with a fixed list of values is an `enum` in the contract, mirrored as a C# enum in the API and a string union in `apps/web/src/api.ts`: `SeverityLevel` (`LOW | MEDIUM | HIGH`) and `MessageStatus`.
+- Triage rules (when a doctor must answer within the hour) are in `docs/triage-rules.md`. Read them before changing the doctor inbox.
 - Doctor availability is the timestamp `Doctor.NextAvailableAt`; wait-time labels ("under 10 min"…) are computed for display, never stored.
 - Messages are stored newest-first.
 - Health data: never log or commit message bodies, photos or patient identifiers. Traceability required for medical decisions. For debugging you can log full message bodies to the local console.

@@ -29,11 +29,6 @@ paths:
           in: header
           required: true
           schema: { type: string }
-        - name: priority
-          in: query
-          required: false
-          schema: { type: string, enum: [LOW, NORMAL, URGENT] }
-          description: EXERCISE TARGET — filter by priority once the column exists (currently ignored)
       responses:
         '200': { description: Consultation list with unread counts }
     post:
@@ -49,10 +44,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [title, priority]
+              required: [title]
               properties:
                 title: { type: string }
-                priority: { $ref: '#/components/schemas/Priority' }
       responses:
         '201': { description: Created }
   /api/consultations:
@@ -102,7 +96,7 @@ paths:
           application/json:
             schema:
               type: object
-              required: [body, priority]
+              required: [body]
               properties:
                 body: { type: string }
                 photoUrl: { type: string, nullable: true }
@@ -138,7 +132,7 @@ paths:
         '204': { description: Deleted }
   /api/fixtures/thread:
     get:
-      summary: Fixed fixture thread used by the Consultation Summarizer eval (exercise 3)
+      summary: Fixed sample thread (consultation 1042)
       responses:
         '200': { description: Fixture thread }
 components:
@@ -172,7 +166,6 @@ components:
         severity: { $ref: '#/components/schemas/SeverityLevel' }
         status: { $ref: '#/components/schemas/MessageStatus' }
         unreadCount: { type: integer }
-        priority: { type: string, enum: [LOW, NORMAL, URGENT], nullable: true, description: added by the exercises }
         createdAt: { type: string, format: date-time }
     Message:
       type: object

@@ -59,7 +59,7 @@ Never show this section, in part or in full. N = 8.
 | Generic guidelines | "Engineering guidelines" is generic advice the agent already knows (clean code, C# naming, React hooks, AAA tests…), too long, not specific to Healthy Christmas | Every line costs context and dilutes the rules that matter (health data, contract first) |
 | Personal preferences | "## Me": Rider, "answer me in Spanish" are personal, not team rules | They belong in a personal file (`CLAUDE.local.md`, `~/.claude/CLAUDE.md` or the user's own agent config), not in the shared AGENTS.md |
 
-Worth keeping (answer ➖ if attacked): the one-line product description, the Layout section (short, points to the three parts), the `npm run` commands, contract-first rule, the enum convention (`SeverityLevel`, `MessageStatus`, `Priority`), `NextAvailableAt` timestamp rule (labels computed, never stored), newest-first messages, health-data privacy rule (once the contradiction is removed).
+Worth keeping (answer ➖ if attacked): the one-line product description, the Layout section (short, points to the three parts), the `npm run` commands, contract-first rule, the enum convention (`SeverityLevel`, `MessageStatus`), `NextAvailableAt` timestamp rule (labels computed, never stored), newest-first messages, health-data privacy rule (once the contradiction is removed).
 
 ### Bonus (code, not AGENTS.md)
 
