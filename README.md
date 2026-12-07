@@ -35,5 +35,5 @@ npm run test:contract  # API must be running on :8080
 
 ## Training status
 
-The base app is fully implemented and works end-to-end (messaging, statuses, doctor pool).
-**One feature is intentionally missing: `GET /api/consultations?sort=nextAvailable` returns 501** — its spec is in `docs/specs/sort-by-next-available-doctor.md` and is the object of the exercises.
+The API is **complete** and works end-to-end (messaging, statuses, doctor pool).
+Exercises **add new features as new routes** — e.g. `GET /api/consultations/sorted-by-next-available` (spec in `docs/specs/sort-by-next-available-doctor.md`) returns 404 until added.

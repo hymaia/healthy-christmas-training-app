@@ -24,7 +24,7 @@ A sober, health-grade UI with a discreet Christmas accent. B2B2C: Santa administ
 - **StatusBadge**: `unread` (holly dot) / `read` (sage) / `answered` (pine check)
 - **PriorityChip**: `LOW` sage, `NORMAL` gold, `URGENT` holly
 - **MessageBubble**: elf = cream left, doctor = pine right (white text); photo attachment as rounded card
-- **SendBox**: textarea + photo attach + send button; disabled state while POST is stubbed (501)
+- **SendBox**: textarea + photo attach + send button
 - **ConsultationRow**: title, last message preview, status badge, unread count
 
 ## Screens

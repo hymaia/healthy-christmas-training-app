@@ -61,9 +61,9 @@ await check('PATCH /api/messages/{id}/status works', async () => {
   assert(r.status === 200, `status ${r.status}`);
 });
 
-await check('GET /api/consultations?sort=nextAvailable is stubbed 501 (feature to add)', async () => {
-  const r = await fetch(`${base}/api/consultations?sort=nextAvailable`, { headers: h });
-  assert(r.status === 501, `expected 501, got ${r.status}`);
+await check('GET /api/consultations/sorted-by-next-available is 404 until the exercises add the route', async () => {
+  const r = await fetch(`${base}/api/consultations/sorted-by-next-available`, { headers: h });
+  assert(r.status === 404, `expected 404, got ${r.status}`);
 });
 
 await check('GET /api/fixtures/thread returns fixture', async () => {

@@ -29,14 +29,8 @@ paths:
           in: header
           required: true
           schema: { type: string }
-        - name: sort
-          in: query
-          required: false
-          schema: { type: string, enum: [nextAvailable] }
-          description: FEATURE TO ADD — 501 until implemented (see docs/specs/)
       responses:
         '200': { description: Consultation list with unread counts }
-        '501': { description: Feature not implemented yet }
     post:
       summary: Open a consultation
       parameters:
@@ -56,6 +50,17 @@ paths:
                 priority: { $ref: '#/components/schemas/Priority' }
       responses:
         '201': { description: Created }
+  /api/consultations/sorted-by-next-available:
+    get:
+      summary: Consultations ordered by earliest available doctor (NEW ROUTE — added by the exercises, 404 until then; spec in docs/specs/sort-by-next-available-doctor.md)
+      parameters:
+        - name: X-PoleNordID-Token
+          in: header
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Consultations sorted by next available doctor }
+        '404': { description: Route not added yet }
   /api/consultations/{id}:
     get:
       parameters:

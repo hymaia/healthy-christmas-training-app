@@ -32,11 +32,8 @@ app.MapGet("/api/doctors", (AppDb db) =>
     return Results.Ok(list);
 });
 
-app.MapGet("/api/consultations", (string? sort, AppDb db, HttpContext ctx) =>
+app.MapGet("/api/consultations", (AppDb db, HttpContext ctx) =>
 {
-    // FEATURE TO ADD (exercise): sort=nextAvailable is stubbed — see docs/specs/sort-by-next-available-doctor.md
-    if (sort == "nextAvailable") return Results.StatusCode(501);
-
     var me = CurrentUser(ctx);
     var q = db.Consultations.Include(c => c.Messages).AsQueryable();
     if (me.Role == "elf") q = q.Where(c => c.ElfId == me.Handle);
@@ -64,7 +61,7 @@ app.MapPost("/api/consultations", (NewConsultation body, AppDb db, HttpContext c
     return Results.Created($"/api/consultations/{c.Id}", c);
 });
 
-app.MapGet("/api/consultations/{id}", (int id, AppDb db) =>
+app.MapGet("/api/consultations/{id:int}", (int id, AppDb db) =>
 {
     var c = db.Consultations.Include(c => c.Messages).FirstOrDefault(x => x.Id == id);
     if (c is null) return Results.NotFound();
@@ -78,10 +75,10 @@ app.MapGet("/api/consultations/{id}", (int id, AppDb db) =>
     });
 });
 
-app.MapGet("/api/consultations/{id}/messages", (int id, AppDb db) =>
+app.MapGet("/api/consultations/{id:int}/messages", (int id, AppDb db) =>
     Results.Ok(db.Messages.Where(m => m.ConsultationId == id).OrderByDescending(m => m.SentAt).ToList()));
 
-app.MapPost("/api/consultations/{id}/messages", (int id, NewMessage body, AppDb db, HttpContext ctx) =>
+app.MapPost("/api/consultations/{id:int}/messages", (int id, NewMessage body, AppDb db, HttpContext ctx) =>
 {
     if (!db.Consultations.Any(c => c.Id == id)) return Results.NotFound();
     var me = CurrentUser(ctx);
@@ -96,7 +93,7 @@ app.MapPost("/api/consultations/{id}/messages", (int id, NewMessage body, AppDb 
     return Results.Created($"/api/messages/{m.Id}", m);
 });
 
-app.MapPatch("/api/messages/{id}/status", (int id, StatusUpdate body, AppDb db) =>
+app.MapPatch("/api/messages/{id:int}/status", (int id, StatusUpdate body, AppDb db) =>
 {
     var m = db.Messages.FirstOrDefault(x => x.Id == id);
     if (m is null) return Results.NotFound();
@@ -105,7 +102,7 @@ app.MapPatch("/api/messages/{id}/status", (int id, StatusUpdate body, AppDb db) 
     return Results.Ok(m);
 });
 
-app.MapDelete("/api/messages/{id}", (int id, AppDb db) =>
+app.MapDelete("/api/messages/{id:int}", (int id, AppDb db) =>
 {
     var m = db.Messages.FirstOrDefault(x => x.Id == id);
     if (m is null) return Results.NotFound();
