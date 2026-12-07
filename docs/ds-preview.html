@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Healthy Christmas — DS preview</title>
+<style>
+  :root {
+    --pine:#123B2F; --pine-dark:#0C2A21; --cream:#FAF6EF; --holly:#C0392B;
+    --gold:#D9A441; --ink:#1E2A26; --sage:#6B7F76; --card:#FFFFFF; --line:#E5DED2;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin:0; background:var(--cream); color:var(--ink); }
+  .topbar { background:var(--pine-dark); color:#fff; display:flex; align-items:center; gap:12px; padding:14px 24px; }
+  .logo { width:34px; height:34px; border-radius:50%; background:var(--pine); display:grid; place-items:center; color:var(--gold); font-size:18px; }
+  .topbar b { font-size:17px; letter-spacing:.2px; }
+  .topbar .spacer { flex:1; }
+  .btn { background:var(--gold); color:var(--pine-dark); border:0; border-radius:999px; padding:9px 18px; font-weight:600; cursor:pointer; }
+  .layout { display:grid; grid-template-columns: 320px 1fr; height: calc(100vh - 62px); }
+  .sidebar { background:var(--card); border-right:1px solid var(--line); padding:16px; overflow:auto; }
+  .sidebar h2 { font-size:13px; text-transform:uppercase; color:var(--sage); margin:8px 4px; }
+  .row { border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:10px; background:#fff; }
+  .row .t { font-weight:600; font-size:14px; display:flex; justify-content:space-between; }
+  .row .p { color:var(--sage); font-size:13px; margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .badge { font-size:11px; border-radius:999px; padding:3px 10px; font-weight:700; }
+  .b-unread { background:#FBE9E7; color:var(--holly); }
+  .b-read { background:#EDF2EF; color:var(--sage); }
+  .b-answered { background:#E3EFE9; color:var(--pine); }
+  .chip { font-size:11px; border-radius:999px; padding:2px 9px; font-weight:700; margin-left:8px; }
+  .c-low { background:#EDF2EF; color:var(--sage); } .c-normal { background:#F7ECD4; color:#8a6a1f; } .c-urgent { background:#FBE9E7; color:var(--holly); }
+  .thread { padding:24px; overflow:auto; }
+  .thread h1 { font-size:20px; color:var(--pine-dark); margin:0 0 4px; }
+  .msg { max-width:60%; border-radius:12px; padding:12px 16px; margin:12px 0; font-size:14px; line-height:1.45; }
+  .elf { background:#fff; border:1px solid var(--line); border-bottom-left-radius:4px; }
+  .doc { background:var(--pine); color:#F3F7F5; margin-left:auto; border-bottom-right-radius:4px; }
+  .meta { font-size:11px; color:var(--sage); margin-top:6px; }
+  .doc .meta { color:#BFD3CB; }
+  .photo { margin-top:8px; border-radius:10px; background:linear-gradient(135deg,#FBE9E7,#F7ECD4); border:1px solid var(--line); padding:18px; font-size:12px; color:var(--sage); max-width:220px; }
+  .sendbox { border-top:1px solid var(--line); padding:14px 24px; background:#fff; display:flex; gap:10px; }
+  .sendbox textarea { flex:1; border:1px solid var(--line); border-radius:12px; padding:10px 14px; font:inherit; background:var(--cream); }
+  .sendbox .btn[disabled] { opacity:.5; cursor:not-allowed; }
+  .note { font-size:12px; color:var(--holly); padding:0 24px 10px; background:#fff; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="logo">★</div><b>Pôle Nord Santé — Healthy Christmas</b>
+    <div class="spacer"></div>
+    <button class="btn">Sign in with PoleNordID</button>
+  </div>
+  <div class="layout">
+    <div class="sidebar">
+      <h2>My consultations</h2>
+      <div class="row"><div class="t">Elf toe in gear <span class="badge b-unread">unread · 2</span></div><div class="p">Doctor: it's probably a jammed phalanx…</div></div>
+      <div class="row"><div class="t">Frostbite fingers <span class="badge b-answered">answered</span></div><div class="p">You: keep gloves on while wrapping…</div></div>
+      <div class="row"><div class="t">Late-night sugar crash <span class="chip c-urgent">URGENT</span> <span class="badge b-read">read</span></div><div class="p">Elf: ate 14 cookies at 3am…</div></div>
+    </div>
+    <div>
+      <div class="thread">
+        <h1>Elf toe in gear <span class="chip c-normal">NORMAL</span></h1>
+        <div class="meta">Consultation #1042 · opened Dec 23 · PoleNordID: elf.bob</div>
+        <div class="msg elf">My toe is stuck in the toy gear. It hurts when I walk to the workshop.<div class="photo">📷 photo: swollen_toe.jpg</div><div class="meta">elf.bob · Dec 23, 21:14 · unread</div></div>
+        <div class="msg doc">Sorry to hear that! Can you still move the toe, and is there an open wound?<div class="meta">dr.claus · Dec 24, 08:02 · answered</div></div>
+        <div class="msg elf">I can wiggle it a bit. No wound, just swollen.<div class="meta">elf.bob · Dec 24, 08:10 · read</div></div>
+      </div>
+      <div class="note">POST /messages is stubbed (501) until Exercise 4 — sending is disabled.</div>
+      <div class="sendbox"><textarea placeholder="Write a message… (async, no live chat)" disabled></textarea><button class="btn" disabled>Send 🎁</button></div>
+    </div>
+  </div>
+</body>
+</html>

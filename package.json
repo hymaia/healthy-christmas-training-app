@@ -1,0 +1,10 @@
+{
+  "name": "healthy-christmas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:api": "dotnet run --project apps/api/PoleNordSante.Api.csproj",
+    "dev:web": "npm --prefix apps/web run dev",
+    "test:contract": "node scripts/contract-test.mjs"
+  }
+}

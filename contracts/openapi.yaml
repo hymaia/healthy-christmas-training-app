@@ -1,0 +1,177 @@
+openapi: 3.0.3
+info:
+  title: Pôle Nord Santé — Healthy Christmas API
+  version: 1.0.0
+  description: Teleconsultation messaging for Santa's elves. API first — this contract is the source of truth.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/me:
+    get:
+      summary: Current user resolved from the PoleNordID session header (stubbed SSO)
+      parameters:
+        - name: X-PoleNordID-Token
+          in: header
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Current user }
+  /api/doctors:
+    get:
+      summary: Pool of doctors with their next availability (timestamp + computed minutes)
+      responses:
+        '200': { description: Doctors sorted by nextAvailableAt }
+  /api/consultations:
+    get:
+      summary: List consultations (filtered by role — elves see their own, doctors/clients see all)
+      parameters:
+        - name: X-PoleNordID-Token
+          in: header
+          required: true
+          schema: { type: string }
+        - name: sort
+          in: query
+          required: false
+          schema: { type: string, enum: [nextAvailable] }
+          description: FEATURE TO ADD — 501 until implemented (see docs/specs/)
+      responses:
+        '200': { description: Consultation list with unread counts }
+        '501': { description: Feature not implemented yet }
+    post:
+      summary: Open a consultation
+      parameters:
+        - name: X-PoleNordID-Token
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, priority]
+              properties:
+                title: { type: string }
+                priority: { $ref: '#/components/schemas/Priority' }
+      responses:
+        '201': { description: Created }
+  /api/consultations/{id}:
+    get:
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: X-PoleNordID-Token
+          in: header
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Consultation detail including messages }
+        '404': { description: Not found }
+  /api/consultations/{id}/messages:
+    get:
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: X-PoleNordID-Token
+          in: header
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Message thread, newest first }
+    post:
+      summary: Send a message
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: X-PoleNordID-Token
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body, priority]
+              properties:
+                body: { type: string }
+                photoUrl: { type: string, nullable: true }
+                priority: { $ref: '#/components/schemas/Priority' }
+      responses:
+        '201': { description: Message created }
+  /api/messages/{id}/status:
+    patch:
+      summary: Update message status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: X-PoleNordID-Token
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { $ref: '#/components/schemas/MessageStatus' }
+      responses:
+        '200': { description: Updated }
+  /api/messages/{id}:
+    delete:
+      summary: Delete a message
+      responses:
+        '204': { description: Deleted }
+  /api/fixtures/thread:
+    get:
+      summary: Fixed fixture thread used by the Consultation Summarizer eval (exercise 3)
+      responses:
+        '200': { description: Fixture thread }
+components:
+  schemas:
+    Priority:
+      type: string
+      enum: [LOW, NORMAL, URGENT]
+    MessageStatus:
+      type: string
+      enum: [unread, read, answered]
+    Doctor:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        nextAvailableAt: { type: string, format: date-time }
+        minutesUntil: { type: integer }
+    Consultation:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        elfId: { type: string }
+        priority: { $ref: '#/components/schemas/Priority' }
+        status: { $ref: '#/components/schemas/MessageStatus' }
+        unreadCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+    Message:
+      type: object
+      properties:
+        id: { type: integer }
+        consultationId: { type: integer }
+        sender: { type: string }
+        body: { type: string }
+        photoUrl: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/MessageStatus' }
+        sentAt: { type: string, format: date-time }
