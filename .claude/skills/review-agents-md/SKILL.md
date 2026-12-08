@@ -1,6 +1,6 @@
 ---
 name: review-agents-md
-description: Quiz for the AGENTS.md review exercise (cf. molt-app review-molt-claude-md). The user names the antipatterns they spotted in the repo AGENTS.md; the skill judges each answer against the planted antipatterns and keeps score, with bonus points for antipatterns spotted in the code, without ever revealing an antipattern or a bonus the user has not found. Use when the user runs /review-agents-md or asks to check the problems they found in the AGENTS.md.
+description: Quiz for the AGENTS.md review exercise. The user names the antipatterns they spotted in the repo AGENTS.md; the skill judges each answer against the planted antipatterns and keeps score, with bonus points for antipatterns spotted in the code, without ever revealing an antipattern or a bonus the user has not found. Use when the user runs /review-agents-md or asks to check the problems they found in the AGENTS.md.
 disable-model-invocation: true
 ---
 
