@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, type Appointment, type AvailableSlot, type Doctor, type User } from './api';
 import { waitLabel as startsInLabel } from './api/doctors';
 import AppointmentRow from './components/AppointmentRow';
@@ -81,6 +81,13 @@ function FindAppointment({ slots, onBooked }: { slots: AvailableSlot[]; onBooked
   const [picked, setPicked] = useState<AvailableSlot | null>(null);
   const [reason, setReason] = useState('');
   const [err, setErr] = useState('');
+  const reasonRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (!picked) return;
+    reasonRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    reasonRef.current?.focus();
+  }, [picked]);
 
   const sorted = sortBy === 'doctor' ? [...slots].sort((x, y) => x.doctorName.localeCompare(y.doctorName)) : slots;
 
@@ -118,7 +125,7 @@ function FindAppointment({ slots, onBooked }: { slots: AvailableSlot[]; onBooked
       {picked && (
         <div className="bookbox">
           <label htmlFor="reason">Why do you need a doctor?</label>
-          <textarea id="reason" value={reason} onChange={e => setReason(e.target.value)} />
+          <textarea id="reason" ref={reasonRef} value={reason} onChange={e => setReason(e.target.value)} />
           <div className="bar">
             <button className="btn" disabled={!reason.trim()} onClick={book}>Book with {picked.doctorName}</button>
           </div>
