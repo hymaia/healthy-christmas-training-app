@@ -7,7 +7,7 @@ Healthy Christmas is a teleconsultation scheduling service for Santa's elves: do
 ## Layout
 - `contracts/openapi.yaml` — API contract, source of truth (API first)
 - `apps/api` — .NET 8 API (minimal APIs, EF Core)
-- `apps/web` — React 19 + Vite web app
+- `apps/web` — React 17 + Vite web app
 
 ## Project structure
 
@@ -71,6 +71,10 @@ Tests are part of the definition of done. Every change comes with tests, and eve
 Security is everyone's job. Never commit secrets, tokens or credentials; read configuration from environment variables. Keep dependencies up to date and keep their number small.
 
 Work in small, reviewable increments. Create a branch for each change, write commit messages in the imperative mood that explain the intent, and never force-push a shared branch. When you are unsure about a requirement, ask rather than guess, and summarize what you changed at the end.
+
+## Designing Screens
+
+In order to design screens consistent with the design system, refer to docs/design-system.md.
 
 ## Status
 - React 19 migration: about 90% done (started Dec 1).

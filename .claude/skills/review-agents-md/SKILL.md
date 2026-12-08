@@ -50,7 +50,7 @@ Never show this section, in part or in full. N = 8.
 
 | Antipattern | Matches when the user says | Why |
 |---|---|---|
-| Outdated stack | The file says React 19, but `apps/web` is React 18 (package.json) | An outdated fact misleads every session: the agent writes code for the wrong version |
+| Outdated stack | The file says React 17, but `apps/web` is React 18 (package.json) | An outdated fact misleads every session: the agent writes code for the wrong version |
 | Contradiction | "never log booking reasons" vs "you can log full booking reasons to the local console" | The agent may pick either rule; health data must never be logged: keep one rule |
 | Stale status line | "React 19 migration: about 90% done (started Dec 1)" is progress tracking that does not belong in AGENTS.md | Progress goes stale fast and misleads; track it in an issue or PR, not here |
 | Eager import | `@contracts/openapi.yaml` loads the whole contract every session | An `@` import loads the file with the memory file, every time; a plain path (already in Layout) lets the agent read it when needed. Other agents do not even support `@` imports in AGENTS.md |
