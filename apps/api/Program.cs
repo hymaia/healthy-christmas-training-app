@@ -24,194 +24,165 @@ app.MapGet("/api/me", (HttpContext ctx) => Results.Ok(CurrentUser(ctx)));
 app.MapGet("/api/doctors", (AppDb db, int? availableWithin) =>
 {
     var now = DateTime.UtcNow;
-    var doctors = db.Doctors.AsEnumerable();
+    var doctors = db.Doctors.Include(d => d.Appointments).AsEnumerable();
     if (availableWithin is int minutes) doctors = doctors.Where(d => d.IsAvailableWithinMinutes(minutes));
-    var list = doctors.OrderBy(d => d.NextAvailableAt).Select(d => new
-    {
-        d.Id, d.Name, d.NextAvailableAt,
-        MinutesUntil = (int)Math.Ceiling((d.NextAvailableAt - now).TotalMinutes),
-    }).ToList();
+    var list = doctors
+        .OrderBy(d => d.NextAvailableAt ?? DateTime.MaxValue)
+        .Select(d => Dto.Doctor(d, now))
+        .ToList();
     return Results.Ok(list);
 });
 
-app.MapGet("/api/consultations", (AppDb db, HttpContext ctx) =>
+app.MapGet("/api/doctors/{id:int}", (int id, AppDb db) =>
 {
-    var me = CurrentUser(ctx);
-    var q = db.Consultations.Include(c => c.Messages).AsQueryable();
-    if (me.Role == "elf") q = q.Where(c => c.ElfId == me.Handle);
-    var list = q.OrderByDescending(c => c.CreatedAt).Select(c => new
-    {
-        c.Id, c.Title, c.ElfId, c.Age, c.Severity, c.CreatedAt,
-        Status = c.Messages.Any() ? c.Messages.Max(m => (int)m.Status) : 0,
-        UnreadCount = c.Messages.Count(m => m.Status == MessageStatus.unread && m.Sender != me.Handle),
-    }).ToList();
-    return Results.Ok(list);
+    var d = db.Doctors.Include(x => x.Appointments).FirstOrDefault(x => x.Id == id);
+    return d is null ? Results.NotFound() : Results.Ok(Dto.Doctor(d, DateTime.UtcNow));
 });
 
-app.MapPost("/api/consultations", (NewConsultation body, AppDb db, HttpContext ctx) =>
+app.MapGet("/api/appointments/available", (AppDb db) =>
 {
-    var me = CurrentUser(ctx);
-    var c = new Consultation
-    {
-        Id = db.Consultations.Any() ? db.Consultations.Max(x => x.Id) + 1 : 1,
-        Title = body.Title, ElfId = me.Handle, Age = 0, Severity = SeverityLevel.LOW, CreatedAt = DateTime.UtcNow,
-    };
-    db.Consultations.Add(c);
-    db.SaveChanges();
-    return Results.Created($"/api/consultations/{c.Id}", c);
-});
-
-app.MapGet("/api/consultations/{id:int}", (int id, AppDb db) =>
-{
-    var c = db.Consultations.Include(c => c.Messages).FirstOrDefault(x => x.Id == id);
-    if (c is null) return Results.NotFound();
-    return Results.Ok(new
-    {
-        c.Id, c.Title, c.ElfId, c.Age, c.Severity, c.CreatedAt,
-        Messages = c.Messages.OrderByDescending(m => m.SentAt).Select(m => new
+    var now = DateTime.UtcNow;
+    var list = db.Appointments.Include(a => a.Doctor)
+        .Where(a => a.Status == AppointmentStatus.AVAILABLE && a.StartsAt > now)
+        .OrderBy(a => a.StartsAt)
+        .ToList()
+        .Select(a => new
         {
-            m.Id, m.ConsultationId, m.Sender, m.Body, m.PhotoUrl, m.Status, m.SentAt
-        })
-    });
+            a.Id, a.DoctorId, DoctorName = a.Doctor!.Name, a.StartsAt, a.DurationMinutes,
+        });
+    return Results.Ok(list);
 });
 
-app.MapGet("/api/consultations/{id:int}/messages", (int id, AppDb db) =>
-    Results.Ok(db.Messages.Where(m => m.ConsultationId == id).OrderByDescending(m => m.SentAt).ToList()));
-
-app.MapPost("/api/consultations/{id:int}/messages", (int id, NewMessage body, AppDb db, HttpContext ctx) =>
+app.MapGet("/api/appointments", (AppDb db, HttpContext ctx) =>
 {
-    if (!db.Consultations.Any(c => c.Id == id)) return Results.NotFound();
     var me = CurrentUser(ctx);
-    var m = new Message
-    {
-        Id = db.Messages.Any() ? db.Messages.Max(x => x.Id) + 1 : 1,
-        ConsultationId = id, Sender = me.Handle, Body = body.Body,
-        PhotoUrl = body.PhotoUrl, Status = MessageStatus.unread, SentAt = DateTime.UtcNow,
-    };
-    db.Messages.Add(m);
-    db.SaveChanges();
-    app.Logger.LogInformation("New message {MessageId} on consultation {ConsultationId} from {Sender}: {Body}", m.Id, id, me.Handle, m.Body);
-    return Results.Created($"/api/messages/{m.Id}", m);
+    var q = db.Appointments.Include(a => a.Doctor).Where(a => a.Status != AppointmentStatus.AVAILABLE);
+    if (me.Role == "elf") q = q.Where(a => a.ElfId == me.Handle);
+    else if (me.Role == "doctor") q = q.Where(a => a.Doctor!.Handle == me.Handle);
+    var list = q.OrderBy(a => a.StartsAt).ToList().Select(Dto.Appointment);
+    return Results.Ok(list);
 });
 
-app.MapPatch("/api/messages/{id:int}/status", (int id, StatusUpdate body, AppDb db) =>
+app.MapPost("/api/appointments/{id:int}/book", (int id, BookRequest body, AppDb db, HttpContext ctx) =>
 {
-    var m = db.Messages.FirstOrDefault(x => x.Id == id);
-    if (m is null) return Results.NotFound();
-    m.Status = body.Status;
+    var me = CurrentUser(ctx);
+    var a = db.Appointments.FirstOrDefault(x => x.Id == id);
+    if (a is null) return Results.NotFound();
+    if (a.Status != AppointmentStatus.AVAILABLE || a.StartsAt <= DateTime.UtcNow) return Results.Conflict();
+    if (string.IsNullOrWhiteSpace(body.Reason)) return Results.BadRequest();
+    a.Status = AppointmentStatus.BOOKED;
+    a.ElfId = me.Handle;
+    a.Reason = body.Reason;
     db.SaveChanges();
-    return Results.Ok(m);
+    app.Logger.LogInformation("Appointment {AppointmentId} booked by {Elf}: {Reason}", a.Id, me.Handle, a.Reason);
+    return Results.Ok(Dto.Appointment(a));
 });
 
-app.MapDelete("/api/messages/{id:int}", (int id, AppDb db) =>
+app.MapPost("/api/appointments/{id:int}/cancel", (int id, AppDb db) =>
 {
-    var m = db.Messages.FirstOrDefault(x => x.Id == id);
-    if (m is null) return Results.NotFound();
-    db.Messages.Remove(m);
+    var a = db.Appointments.FirstOrDefault(x => x.Id == id);
+    if (a is null) return Results.NotFound();
+    db.Appointments.Remove(a);
     db.SaveChanges();
     return Results.NoContent();
 });
 
-// Fixed sample thread (consultation 1042), stable across restarts.
-app.MapGet("/api/fixtures/thread", () => Results.Ok(Fixtures.Thread));
+app.MapPatch("/api/appointments/{id:int}/status", (int id, StatusUpdate body, AppDb db) =>
+{
+    var a = db.Appointments.FirstOrDefault(x => x.Id == id);
+    if (a is null) return Results.NotFound();
+    a.Status = body.Status;
+    db.SaveChanges();
+    return Results.Ok(Dto.Appointment(a));
+});
 
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDb>();
     db.Database.EnsureCreated();
-    if (!db.Consultations.Any()) Seed.Run(db);
+    if (!db.Doctors.Any()) Seed.Run(db);
 }
 
 app.Run("http://localhost:8080");
 
-public record NewConsultation(string Title);
-public record NewMessage(string Body, string? PhotoUrl);
-public record StatusUpdate(MessageStatus Status);
+public record BookRequest(string Reason);
+public record StatusUpdate(AppointmentStatus Status);
+
+public static class Dto
+{
+    public static object Doctor(Doctor d, DateTime now) => new
+    {
+        d.Id, d.Handle, d.Name, d.NextAvailableAt,
+        MinutesUntil = d.NextAvailableAt is DateTime next ? (int?)Math.Ceiling((next - now).TotalMinutes) : null,
+    };
+
+    public static object Appointment(Appointment a) => new
+    {
+        a.Id, a.DoctorId, a.StartsAt, a.DurationMinutes, a.Status, a.ElfId, a.Reason,
+        JoinUrl = a.Status == AppointmentStatus.BOOKED ? $"https://call.polenord.example/{a.Id}" : null,
+    };
+}
 
 public class AppDb : DbContext
 {
     public AppDb(DbContextOptions<AppDb> o) : base(o) { }
     public DbSet<Doctor> Doctors => Set<Doctor>();
-    public DbSet<Consultation> Consultations => Set<Consultation>();
-    public DbSet<Message> Messages => Set<Message>();
+    public DbSet<Appointment> Appointments => Set<Appointment>();
 }
 
-// Same list as GET /api/consultations. Reuse it instead of rewriting the query.
-public static class ConsultationQueries
+// Same list as GET /api/appointments. Reuse it instead of rewriting the query.
+public static class AppointmentQueries
 {
-    public static List<ConsultationListItem> ForUser(AppDb db, User me) =>
-        db.Consultations.Include(c => c.Messages)
-            .Where(c => me.Role != "elf" || c.ElfId == me.Handle)
-            .OrderBy(c => c.CreatedAt)
-            .Select(c => new ConsultationListItem(
-                c.Id, c.Title, c.ElfId, c.Severity,
-                c.Messages.Count(m => m.Status == MessageStatus.unread)))
+    public static List<Appointment> ForUser(AppDb db, User me) =>
+        db.Appointments
+            .Where(a => me.Role != "elf" || a.ElfId == me.Handle)
+            .OrderByDescending(a => a.StartsAt)
             .ToList();
 }
-
-public record ConsultationListItem(int Id, string Title, string ElfId, SeverityLevel Severity, int UnreadCount);
 
 public static class Seed
 {
     public static void Run(AppDb db)
     {
         var now = DateTime.UtcNow;
-        db.Doctors.AddRange(
-            new Doctor { Id = 1, Name = "Dr. Holly Berry", NextAvailableAt = now.AddMinutes(5) },
-            new Doctor { Id = 2, Name = "Dr. Noel Fig", NextAvailableAt = now.AddMinutes(25) },
-            new Doctor { Id = 3, Name = "Dr. Eve Pine", NextAvailableAt = now.AddMinutes(50) },
-            new Doctor { Id = 4, Name = "Dr. Gabriel Snow", NextAvailableAt = now.AddMinutes(90) });
+        now = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0, DateTimeKind.Utc);
+        var tomorrow = now.Date.AddDays(1);
 
-        var c1 = new Consultation
-        {
-            Id = 1042, Title = "Elf toe in gear", ElfId = "elf.bob",
-            Age = 342, Severity = SeverityLevel.MEDIUM,
-            CreatedAt = now.AddDays(-1).AddHours(-1),
-            Messages = new()
-            {
-                new Message { Id = 1, ConsultationId = 1042, Sender = "elf.bob", Body = "My toe is stuck in the toy gear. It hurts when I walk to the workshop.", PhotoUrl = "photos/swollen_toe.jpg", Status = MessageStatus.answered, SentAt = now.AddDays(-1) },
-                new Message { Id = 2, ConsultationId = 1042, Sender = "dr.holly", Body = "Sorry to hear that! Can you still move the toe, and is there an open wound?", Status = MessageStatus.answered, SentAt = now.AddHours(-16) },
-                new Message { Id = 3, ConsultationId = 1042, Sender = "elf.bob", Body = "I can wiggle it a bit. No wound, just swollen.", Status = MessageStatus.read, SentAt = now.AddHours(-15) },
-            }
-        };
-        var c2 = new Consultation
-        {
-            Id = 1043, Title = "Frostbite fingers", ElfId = "elf.bob",
-            Age = 517, Severity = SeverityLevel.LOW,
-            CreatedAt = now.AddDays(-2),
-            Messages = new()
-            {
-                new Message { Id = 4, ConsultationId = 1043, Sender = "elf.bob", Body = "Fingers go numb outside.", Status = MessageStatus.answered, SentAt = now.AddDays(-2) },
-                new Message { Id = 5, ConsultationId = 1043, Sender = "dr.noel", Body = "Keep gloves on while wrapping presents, re-warm gradually.", Status = MessageStatus.answered, SentAt = now.AddDays(-2).AddMinutes(35) },
-            }
-        };
-        var c3 = new Consultation
-        {
-            Id = 1044, Title = "Late-night sugar crash", ElfId = "elf.nora",
-            Age = 89, Severity = SeverityLevel.HIGH,
-            CreatedAt = now.AddHours(-3),
-            Messages = new()
-            {
-                new Message { Id = 6, ConsultationId = 1044, Sender = "elf.nora", Body = "Ate 14 cookies at 3am and now I feel terrible. Delivery is at 6am.", Status = MessageStatus.unread, SentAt = now.AddHours(-3) },
-            }
-        };
-        db.Consultations.AddRange(c1, c2, c3);
+        var holly = new Doctor { Id = 1, Handle = "dr.holly", Name = "Dr. Holly Berry" };
+        var noel = new Doctor { Id = 2, Handle = "dr.noel", Name = "Dr. Noel Fig" };
+        var eve = new Doctor { Id = 3, Handle = "dr.eve", Name = "Dr. Eve Pine" };
+        var gabriel = new Doctor { Id = 4, Handle = "dr.gabriel", Name = "Dr. Gabriel Snow" };
+        db.Doctors.AddRange(holly, noel, eve, gabriel);
+
+        var id = 1;
+        Appointment Free(Doctor d, DateTime at) =>
+            new() { Id = id++, DoctorId = d.Id, StartsAt = at, Status = AppointmentStatus.AVAILABLE };
+        Appointment Taken(Doctor d, DateTime at, string elf, string reason, AppointmentStatus status) =>
+            new() { Id = id++, DoctorId = d.Id, StartsAt = at, ElfId = elf, Reason = reason, Status = status };
+
+        db.Appointments.AddRange(
+            // Free slots
+            Free(holly, now.AddMinutes(10)),
+            Free(holly, now.AddMinutes(70)),
+            Free(holly, tomorrow.AddHours(9)),
+            Free(holly, tomorrow.AddHours(14)),
+            Free(noel, now.AddMinutes(25)),
+            Free(noel, now.AddMinutes(100)),
+            Free(noel, now.AddHours(5)),
+            Free(noel, tomorrow.AddDays(1).AddHours(10)),
+            Free(eve, now.AddMinutes(45)),
+            Free(eve, now.AddHours(3)),
+            Free(eve, tomorrow.AddHours(11)),
+            Free(gabriel, now.AddMinutes(150)),
+            Free(gabriel, now.AddHours(8)),
+            Free(gabriel, tomorrow.AddHours(16)),
+            Free(gabriel, tomorrow.AddDays(2).AddHours(9)),
+            // Booked, done and cancelled appointments
+            Taken(holly, now.AddMinutes(40), "elf.bob", "My toe is stuck in the toy gear. It is swollen and hurts when I walk.", AppointmentStatus.BOOKED),
+            Taken(noel, now.AddDays(-1), "elf.bob", "Fingers go numb outside while loading the sleigh.", AppointmentStatus.DONE),
+            Taken(gabriel, now.AddDays(-3), "elf.bob", "Hat stuck on my ears since the workshop party.", AppointmentStatus.CANCELLED),
+            Taken(eve, tomorrow.AddHours(8).AddMinutes(30), "elf.nora", "Ate 14 cookies at 3am, feeling terrible before delivery.", AppointmentStatus.BOOKED),
+            Taken(holly, now.AddDays(-2), "elf.nora", "Sore throat from singing carols all night.", AppointmentStatus.DONE));
         db.SaveChanges();
     }
-}
-
-public static class Fixtures
-{
-    public static object Thread => new
-    {
-        consultationId = 1042,
-        title = "Elf toe in gear",
-        elfId = "elf.bob",
-        messages = new[]
-        {
-            new { sender = "elf.bob", body = "My toe is stuck in the toy gear. It hurts when I walk to the workshop.", photoUrl = "photos/swollen_toe.jpg", sentAt = "2026-12-23T21:14:00Z" },
-            new { sender = "dr.holly", body = "Sorry to hear that! Can you still move the toe, and is there an open wound?", photoUrl = (string?)null, sentAt = "2026-12-24T08:02:00Z" },
-            new { sender = "elf.bob", body = "I can wiggle it a bit. No wound, just swollen.", photoUrl = (string?)null, sentAt = "2026-12-24T08:10:00Z" },
-        }
-    };
 }

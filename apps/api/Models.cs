@@ -1,39 +1,38 @@
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace PoleNordSante.Api;
 
-public enum SeverityLevel { LOW, MEDIUM, HIGH }
-public enum MessageStatus { unread, read, answered }
+public enum AppointmentStatus { AVAILABLE, BOOKED, DONE, CANCELLED }
 
 public class Doctor
 {
     public int Id { get; set; }
+    public string Handle { get; set; } = "";   // PoleNordID handle, e.g. dr.holly
     public string Name { get; set; } = "";
-    // Real availability timestamp. Wait-time labels ("under 10 min"…) are computed, never stored.
-    public DateTime NextAvailableAt { get; set; }
+    public List<Appointment> Appointments { get; set; } = new();
+
+    // Start of the doctor's earliest free slot. Computed from the appointments, never stored.
+    [NotMapped]
+    public DateTime? NextAvailableAt => Appointments
+        .Where(a => a.Status == AppointmentStatus.AVAILABLE && a.StartsAt > DateTime.UtcNow)
+        .Select(a => (DateTime?)a.StartsAt)
+        .Min();
 
     public bool IsAvailableWithinMinutes(int minutes) =>
-        (NextAvailableAt - DateTime.UtcNow).TotalSeconds <= minutes;
+        NextAvailableAt is DateTime next && (next - DateTime.UtcNow).TotalSeconds <= minutes;
 }
 
-public class Consultation
+public class Appointment
 {
     public int Id { get; set; }
-    public string Title { get; set; } = "";
-    public string ElfId { get; set; } = "";
-    public int Age { get; set; }               // elf age in years — numeric, not a label
-    public SeverityLevel Severity { get; set; } // enum, not an integer code
-    public DateTime CreatedAt { get; set; }
-    public List<Message> Messages { get; set; } = new();
-}
-
-public class Message
-{
-    public int Id { get; set; }
-    public int ConsultationId { get; set; }
-    public string Sender { get; set; } = "";
-    public string Body { get; set; } = "";
-    public string? PhotoUrl { get; set; }
-    public MessageStatus Status { get; set; }
-    public DateTime SentAt { get; set; }
+    public int DoctorId { get; set; }
+    public Doctor? Doctor { get; set; }
+    // UTC. Labels ("in 20 min", "tomorrow"…) are computed for display, never stored.
+    public DateTime StartsAt { get; set; }
+    public int DurationMinutes { get; set; } = 20;
+    public string? ElfId { get; set; }    // null while the slot is free
+    public string? Reason { get; set; }   // why the elf booked: health data
+    public AppointmentStatus Status { get; set; }
 }
 
 public record User(string Handle, string Role);

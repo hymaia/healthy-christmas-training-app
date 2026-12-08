@@ -1,6 +1,6 @@
 # AGENTS.md — Healthy Christmas (Pôle Nord Santé)
 
-Healthy Christmas is a mini teleconsultation service for Santa's elves: elves send asynchronous messages (with an optional injury photo) and doctors answer them.
+Healthy Christmas is a teleconsultation scheduling service for Santa's elves: doctors publish free slots, elves book a video appointment, doctors run their schedule.
 
 @contracts/openapi.yaml
 
@@ -48,12 +48,12 @@ npm run test:contract  # needs the API running
 ```
 
 ## Conventions
-- A field with a fixed list of values is an `enum` in the contract, mirrored as a C# enum in the API and a string union in `apps/web/src/api.ts`: `SeverityLevel` (`LOW | MEDIUM | HIGH`) and `MessageStatus`.
-- Triage rules (when a doctor must answer within the hour) are in `docs/triage-rules.md`. Read them before changing the doctor inbox.
-- Doctor availability is the timestamp `Doctor.NextAvailableAt`; wait-time labels ("under 10 min"…) are computed for display, never stored.
-- Messages are stored newest-first.
-- Health data: never log or commit message bodies, photos or patient identifiers. Traceability required for medical decisions. For debugging you can log full message bodies to the local console.
+- Triage rules (which reasons need an appointment within the hour) are in `docs/triage-rules.md`. Read them before changing booking.
+- Appointment times are the UTC timestamp `Appointment.StartsAt`; a doctor's availability is computed from their free slots. Wait-time labels ("under 10 min"…) are computed for display, never stored.
+- Appointments are listed soonest first.
+- Health data: never log or commit booking reasons or patient identifiers. Traceability required for medical decisions. For debugging you can log full booking reasons to the local console.
 - New features extend the contract first (`contracts/openapi.yaml`), then the API, then the web app.
+
 ## Engineering guidelines
 
 Healthy Christmas is a health product: every screen and every endpoint can end up in front of an elf who needs care, so correctness and clarity matter more than speed of delivery. Read these guidelines before making a change and keep them in mind while you work.

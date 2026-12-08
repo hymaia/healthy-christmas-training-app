@@ -1,6 +1,5 @@
-// Contract smoke test. API must run on :8080.
+// Contract smoke test. API must run on :8080. Safe to run several times against the same API.
 const base = process.env.API_URL || 'http://localhost:8080';
-const token = 'elf.bob';
 let failures = 0;
 
 async function check(name, fn) {
@@ -8,63 +7,92 @@ async function check(name, fn) {
   catch (e) { failures++; console.log(`FAIL ${name}: ${e.message}`); }
 }
 const assert = (c, m) => { if (!c) throw new Error(m); };
-const h = { 'X-PoleNordID-Token': token };
+const as = (handle) => ({ 'X-PoleNordID-Token': handle });
+const json = { 'Content-Type': 'application/json' };
+const get = async (path, handle = 'elf.bob') => {
+  const r = await fetch(`${base}${path}`, { headers: as(handle) });
+  return { status: r.status, body: r.status === 200 ? await r.json() : null };
+};
 
 await check('GET /api/me returns current user', async () => {
-  const r = await fetch(`${base}/api/me`, { headers: h });
-  assert(r.status === 200, `status ${r.status}`);
-  const u = await r.json();
-  assert(u.handle === 'elf.bob' && u.role === 'elf', 'unexpected user');
+  const { status, body } = await get('/api/me');
+  assert(status === 200, `status ${status}`);
+  assert(body.handle === 'elf.bob' && body.role === 'elf', 'unexpected user');
 });
 
 await check('santa.claus is the B2B client role', async () => {
-  const r = await fetch(`${base}/api/me`, { headers: { 'X-PoleNordID-Token': 'santa.claus' } });
-  const u = await r.json();
-  assert(u.role === 'client', `role ${u.role}`);
+  const { body } = await get('/api/me', 'santa.claus');
+  assert(body.role === 'client', `role ${body.role}`);
 });
 
-await check('GET /api/doctors returns pool with nextAvailableAt', async () => {
-  const r = await fetch(`${base}/api/doctors`, { headers: h });
-  assert(r.status === 200, `status ${r.status}`);
-  const list = await r.json();
-  assert(list.length >= 3, 'expected doctor pool');
-  assert(typeof list[0].nextAvailableAt === 'string' && typeof list[0].minutesUntil === 'number', 'bad doctor shape');
+await check('GET /api/doctors returns the pool, soonest free slot first', async () => {
+  const { status, body } = await get('/api/doctors');
+  assert(status === 200, `status ${status}`);
+  assert(body.length >= 3, 'expected doctor pool');
+  const d = body[0];
+  assert(typeof d.name === 'string' && typeof d.nextAvailableAt === 'string' && typeof d.minutesUntil === 'number', 'bad doctor shape');
+  const times = body.map(x => x.nextAvailableAt).filter(Boolean);
+  assert(times.every((t, i) => i === 0 || times[i - 1] <= t), 'not sorted by nextAvailableAt');
 });
 
-await check('GET /api/consultations returns list with age and enum severity', async () => {
-  const r = await fetch(`${base}/api/consultations`, { headers: h });
-  assert(r.status === 200, `status ${r.status}`);
-  const list = await r.json();
-  assert(list.length > 0, 'empty list');
-  assert(typeof list[0].age === 'number', `age not numeric: ${list[0].age}`);
-  assert(['LOW', 'MEDIUM', 'HIGH'].includes(list[0].severity), `severity not enum: ${list[0].severity}`);
+await check('GET /api/doctors/{id} returns one doctor, 404 when unknown', async () => {
+  assert((await get('/api/doctors/1')).status === 200, 'doctor 1 missing');
+  assert((await get('/api/doctors/9999')).status === 404, 'expected 404');
 });
 
-await check('GET /api/consultations/{id} returns thread', async () => {
-  const r = await fetch(`${base}/api/consultations/1042`, { headers: h });
-  assert(r.status === 200, `status ${r.status}`);
-  const c = await r.json();
-  assert(Array.isArray(c.messages) && c.messages.length === 3, 'expected 3 messages');
+await check('GET /api/appointments/available returns future free slots, soonest first', async () => {
+  const { status, body } = await get('/api/appointments/available');
+  assert(status === 200, `status ${status}`);
+  assert(body.length > 0, 'no free slot');
+  const now = Date.now();
+  assert(body.every(s => typeof s.doctorName === 'string' && new Date(s.startsAt).getTime() > now), 'bad slot');
+  assert(body.every((s, i) => i === 0 || body[i - 1].startsAt <= s.startsAt), 'not sorted by startsAt');
 });
 
-await check('POST /api/consultations/{id}/messages works (201)', async () => {
-  const r = await fetch(`${base}/api/consultations/1042/messages`, {
-    method: 'POST', headers: { ...h, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ body: 'contract test ping' }),
+await check('GET /api/appointments is scoped to the caller', async () => {
+  const bob = (await get('/api/appointments', 'elf.bob')).body;
+  assert(bob.length > 0 && bob.every(a => a.elfId === 'elf.bob'), 'elf sees other elves');
+  assert(bob.every(a => a.status !== 'AVAILABLE'), 'free slots in my appointments');
+  const all = (await get('/api/appointments', 'santa.claus')).body;
+  assert(all.length > bob.length, 'client should see every appointment');
+});
+
+await check('book a free slot, then cancel it', async () => {
+  const free = (await get('/api/appointments/available')).body;
+  const slot = free[free.length - 1];
+  const booked = await fetch(`${base}/api/appointments/${slot.id}/book`, {
+    method: 'POST', headers: { ...as('elf.nora'), ...json }, body: JSON.stringify({ reason: 'contract test' }),
   });
-  assert(r.status === 201, `expected 201, got ${r.status}`);
-});
+  assert(booked.status === 200, `book: ${booked.status}`);
+  const a = await booked.json();
+  assert(a.status === 'BOOKED' && a.elfId === 'elf.nora' && a.joinUrl, 'bad booked appointment');
 
-await check('PATCH /api/messages/{id}/status works', async () => {
-  const r = await fetch(`${base}/api/messages/6/status`, {
-    method: 'PATCH', headers: { ...h, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ status: 'read' }),
+  const again = await fetch(`${base}/api/appointments/${slot.id}/book`, {
+    method: 'POST', headers: { ...as('elf.bob'), ...json }, body: JSON.stringify({ reason: 'too late' }),
   });
-  assert(r.status === 200, `status ${r.status}`);
+  assert(again.status === 409, `double booking: ${again.status}`);
+
+  const cancelled = await fetch(`${base}/api/appointments/${slot.id}/cancel`, { method: 'POST', headers: as('elf.nora') });
+  assert(cancelled.status === 204, `cancel: ${cancelled.status}`);
+  const mine = (await get('/api/appointments', 'elf.nora')).body;
+  assert(!mine.some(x => x.id === slot.id && x.status === 'BOOKED'), 'still booked after cancel');
 });
 
-await check('GET /api/fixtures/thread returns fixture', async () => {
-  const r = await fetch(`${base}/api/fixtures/thread`);
+await check('booking without a reason is rejected', async () => {
+  const free = (await get('/api/appointments/available')).body;
+  const r = await fetch(`${base}/api/appointments/${free[0].id}/book`, {
+    method: 'POST', headers: { ...as('elf.bob'), ...json }, body: JSON.stringify({ reason: '' }),
+  });
+  assert(r.status === 400, `status ${r.status}`);
+});
+
+await check('PATCH /api/appointments/{id}/status updates the status', async () => {
+  const schedule = (await get('/api/appointments', 'dr.holly')).body;
+  const done = schedule.find(a => a.status === 'DONE');
+  assert(done, 'no DONE appointment in dr.holly schedule');
+  const r = await fetch(`${base}/api/appointments/${done.id}/status`, {
+    method: 'PATCH', headers: { ...as('dr.holly'), ...json }, body: JSON.stringify({ status: 'DONE' }),
+  });
   assert(r.status === 200, `status ${r.status}`);
 });
 

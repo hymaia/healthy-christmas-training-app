@@ -14,55 +14,60 @@
   .logo { width:34px; height:34px; border-radius:50%; background:var(--pine); display:grid; place-items:center; color:var(--gold); font-size:18px; }
   .topbar b { font-size:17px; letter-spacing:.2px; }
   .topbar .spacer { flex:1; }
-  .btn { background:var(--gold); color:var(--pine-dark); border:0; border-radius:999px; padding:9px 18px; font-weight:600; cursor:pointer; }
+  .topbar .who { font-size:13px; color:#BFD3CB; }
+  .btn { background:var(--gold); color:var(--pine-dark); border:0; border-radius:999px; padding:9px 18px; font-weight:600; cursor:pointer; font-size:14px; }
+  .btn.secondary { background:#fff; color:var(--holly); border:1px solid var(--line); }
   .layout { display:grid; grid-template-columns: 320px 1fr; height: calc(100vh - 62px); }
   .sidebar { background:var(--card); border-right:1px solid var(--line); padding:16px; overflow:auto; }
   .sidebar h2 { font-size:13px; text-transform:uppercase; color:var(--sage); margin:8px 4px; }
   .row { border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:10px; background:#fff; }
   .row .t { font-weight:600; font-size:14px; display:flex; justify-content:space-between; }
-  .row .p { color:var(--sage); font-size:13px; margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .row .p { color:var(--sage); font-size:13px; margin-top:4px; }
   .badge { font-size:11px; border-radius:999px; padding:3px 10px; font-weight:700; }
-  .b-unread { background:#FBE9E7; color:var(--holly); }
-  .b-read { background:#EDF2EF; color:var(--sage); }
-  .b-answered { background:#E3EFE9; color:var(--pine); }
-  .chip { font-size:11px; border-radius:999px; padding:2px 9px; font-weight:700; margin-left:8px; }
-  .c-low { background:#EDF2EF; color:var(--sage); } .c-normal { background:#F7ECD4; color:#8a6a1f; } .c-urgent { background:#FBE9E7; color:var(--holly); }
-  .thread { padding:24px; overflow:auto; }
-  .thread h1 { font-size:20px; color:var(--pine-dark); margin:0 0 4px; }
-  .msg { max-width:60%; border-radius:12px; padding:12px 16px; margin:12px 0; font-size:14px; line-height:1.45; }
-  .elf { background:#fff; border:1px solid var(--line); border-bottom-left-radius:4px; }
-  .doc { background:var(--pine); color:#F3F7F5; margin-left:auto; border-bottom-right-radius:4px; }
-  .meta { font-size:11px; color:var(--sage); margin-top:6px; }
-  .doc .meta { color:#BFD3CB; }
-  .photo { margin-top:8px; border-radius:10px; background:linear-gradient(135deg,#FBE9E7,#F7ECD4); border:1px solid var(--line); padding:18px; font-size:12px; color:var(--sage); max-width:220px; }
-  .sendbox { border-top:1px solid var(--line); padding:14px 24px; background:#fff; display:flex; gap:10px; }
-  .sendbox textarea { flex:1; border:1px solid var(--line); border-radius:12px; padding:10px 14px; font:inherit; background:var(--cream); }
-  .sendbox .btn[disabled] { opacity:.5; cursor:not-allowed; }
-  .note { font-size:12px; color:var(--holly); padding:0 24px 10px; background:#fff; }
+  .b-booked { background:#F7ECD4; color:#8a6a1f; }
+  .b-done { background:#E3EFE9; color:var(--pine); }
+  .b-cancelled { background:#FBE9E7; color:var(--holly); }
+  .main { padding:24px; overflow:auto; }
+  .main h1 { font-size:20px; color:var(--pine-dark); margin:0 0 4px; }
+  .meta { font-size:12px; color:var(--sage); margin-top:4px; }
+  .slots { display:grid; gap:10px; max-width:640px; margin-top:16px; }
+  .slot { display:flex; justify-content:space-between; align-items:center; background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 16px; }
+  .slot.active { border-color:var(--pine); }
+  .bookbox { max-width:640px; margin-top:16px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .bookbox label { font-size:13px; font-weight:600; color:var(--pine-dark); }
+  .bookbox textarea { width:100%; min-height:70px; margin-top:8px; border:1px solid var(--line); border-radius:12px; padding:10px 14px; font:inherit; background:var(--cream); }
+  .bar { display:flex; gap:10px; margin-top:12px; }
 </style>
 </head>
 <body>
   <div class="topbar">
     <div class="logo">★</div><b>Pôle Nord Santé — Healthy Christmas</b>
     <div class="spacer"></div>
-    <button class="btn">Sign in with PoleNordID</button>
+    <span class="who">Next available doctor: Dr. Holly Berry in under 10 minutes</span>
+    <span class="who">elf.bob (elf)</span>
+    <button class="btn">PoleNordID sign out</button>
   </div>
   <div class="layout">
     <div class="sidebar">
-      <h2>My consultations</h2>
-      <div class="row"><div class="t">Elf toe in gear <span class="badge b-unread">unread · 2</span></div><div class="p">Doctor: it's probably a jammed phalanx…</div></div>
-      <div class="row"><div class="t">Frostbite fingers <span class="badge b-answered">answered</span></div><div class="p">You: keep gloves on while wrapping…</div></div>
-      <div class="row"><div class="t">Late-night sugar crash <span class="chip c-urgent">URGENT</span> <span class="badge b-read">read</span></div><div class="p">Elf: ate 14 cookies at 3am…</div></div>
+      <h2>My appointments</h2>
+      <div class="row"><div class="t">Dec 23, 21:40 <span class="badge b-booked">booked</span></div><div class="p">Dr. Holly Berry · elf.bob · 20 min</div></div>
+      <div class="row"><div class="t">Dec 22, 21:00 <span class="badge b-done">done</span></div><div class="p">Dr. Noel Fig · elf.bob · 20 min</div></div>
+      <div class="row"><div class="t">Dec 20, 21:00 <span class="badge b-cancelled">cancelled</span></div><div class="p">Dr. Gabriel Snow · elf.bob · 20 min</div></div>
     </div>
-    <div>
-      <div class="thread">
-        <h1>Elf toe in gear <span class="chip c-normal">NORMAL</span></h1>
-        <div class="meta">Consultation #1042 · opened Dec 23 · PoleNordID: elf.bob</div>
-        <div class="msg elf">My toe is stuck in the toy gear. It hurts when I walk to the workshop.<div class="photo">📷 photo: swollen_toe.jpg</div><div class="meta">elf.bob · Dec 23, 21:14 · unread</div></div>
-        <div class="msg doc">Sorry to hear that! Can you still move the toe, and is there an open wound?<div class="meta">dr.claus · Dec 24, 08:02 · answered</div></div>
-        <div class="msg elf">I can wiggle it a bit. No wound, just swollen.<div class="meta">elf.bob · Dec 24, 08:10 · read</div></div>
+    <div class="main">
+      <h1>Find an appointment</h1>
+      <p class="meta">Video consultations with the Pôle Nord Santé doctors.</p>
+      <div class="slots">
+        <div class="slot"><div><b>Dr. Holly Berry</b><div class="meta">Dec 23, 21:10 · 20 min · under 10 min</div></div><button class="btn">Book</button></div>
+        <div class="slot active"><div><b>Dr. Noel Fig</b><div class="meta">Dec 23, 21:25 · 20 min · 10–30 min</div></div><button class="btn">Book</button></div>
+        <div class="slot"><div><b>Dr. Eve Pine</b><div class="meta">Dec 23, 21:45 · 20 min · 30–60 min</div></div><button class="btn">Book</button></div>
+        <div class="slot"><div><b>Dr. Holly Berry</b><div class="meta">Dec 24, 09:00 · 20 min · over 1 hour</div></div><button class="btn">Book</button></div>
       </div>
-      <div class="sendbox"><textarea placeholder="Write a message… (async, no live chat)"></textarea><button class="btn">Send 🎁</button></div>
+      <div class="bookbox">
+        <label for="reason">Why do you need a doctor?</label>
+        <textarea id="reason">Fingers go numb outside while loading the sleigh.</textarea>
+        <div class="bar"><button class="btn">Book with Dr. Noel Fig</button></div>
+      </div>
     </div>
   </div>
 </body>

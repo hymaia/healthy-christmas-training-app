@@ -39,8 +39,8 @@ You may say how many planted antipatterns are left (the score does that). For bo
 - Match on meaning, not words. "The web is React 19, wrong" matches the outdated stack. "Too long", alone, matches nothing: ask which part, without suggesting one.
 - An item must point at the problem, not just its place: "something is off in the Conventions section" is not a match. Ask what is wrong with it, without confirming there is something.
 - "The guidelines are wrong" is not a match: ask what is wrong with them, without confirming anything is. Saying they are generic, too long or not project-specific is a match.
-- Saying the tree is wrong because `src/api/`, `components/` or `screens/` hold little or nothing matches the folder tree: the lesson is the same (it drifts, and the agent can list folders).
-- A bonus needs a place and a defect: "`ConsultationRow` fetches each consultation itself" counts; "the web code is messy" does not. Ask what is wrong, without confirming anything is.
+- Saying the tree is wrong because `screens/` does not exist or `src/api/` holds a single file matches the folder tree: the lesson is the same (it drifts, and the agent can list folders).
+- A bonus needs a place and a defect: "`AppointmentRow` fetches its doctor itself" counts; "the web code is messy" does not. Ask what is wrong, without confirming anything is.
 - One item can match at most one antipattern. If one item clearly names two, count both.
 - A wrong fix is worth one sentence (for example "move it to the README" for a personal preference: the antipattern counts, but the fix is wrong).
 
@@ -51,7 +51,7 @@ Never show this section, in part or in full. N = 8.
 | Antipattern | Matches when the user says | Why |
 |---|---|---|
 | Outdated stack | The file says React 19, but `apps/web` is React 18 (package.json) | An outdated fact misleads every session: the agent writes code for the wrong version |
-| Contradiction | "never log message bodies" vs "you can log full message bodies to the local console" | The agent may pick either rule; health data must never be logged: keep one rule |
+| Contradiction | "never log booking reasons" vs "you can log full booking reasons to the local console" | The agent may pick either rule; health data must never be logged: keep one rule |
 | Stale status line | "React 19 migration: about 90% done (started Dec 1)" is progress tracking that does not belong in AGENTS.md | Progress goes stale fast and misleads; track it in an issue or PR, not here |
 | Eager import | `@contracts/openapi.yaml` loads the whole contract every session | An `@` import loads the file with the memory file, every time; a plain path (already in Layout) lets the agent read it when needed. Other agents do not even support `@` imports in AGENTS.md |
 | Folder tree | The "Project structure" tree is useless, discoverable, goes stale | The agent can list folders itself; the tree costs tokens every session and drifts from the real layout |
@@ -59,22 +59,22 @@ Never show this section, in part or in full. N = 8.
 | Generic guidelines | "Engineering guidelines" is generic advice the agent already knows (clean code, C# naming, React hooks, AAA tests…), too long, not specific to Healthy Christmas | Every line costs context and dilutes the rules that matter (health data, contract first) |
 | Personal preferences | "## Me": Rider, "answer me in Spanish" are personal, not team rules | They belong in a personal file (`CLAUDE.local.md`, `~/.claude/CLAUDE.md` or the user's own agent config), not in the shared AGENTS.md |
 
-Worth keeping (answer ➖ if attacked): the one-line product description, the Layout section (short, points to the three parts), the `npm run` commands, contract-first rule, the enum convention (`SeverityLevel`, `MessageStatus`), `NextAvailableAt` timestamp rule (labels computed, never stored), newest-first messages, health-data privacy rule (once the contradiction is removed).
+Worth keeping (answer ➖ if attacked): the one-line product description, the Layout section (short, points to the three parts), the `npm run` commands, contract-first rule, the `StartsAt` timestamp rule (availability computed, labels computed for display, never stored), soonest-first appointments, health-data privacy rule (once the contradiction is removed).
 
 ### Bonus (code, not AGENTS.md)
 
 API (`apps/api/`):
 
-- `POST /api/consultations/{id}/messages` logs the full message body with `app.Logger.LogInformation` (health data in the logs, the very thing the contradiction allows).
-- No ownership or role checks: any elf can read any consultation through `GET /api/consultations/{id}` and `/messages`, and anyone can `PATCH` a status or `DELETE` a message.
-- `ConsultationQueries.ForUser` is unused and gives different results from `GET /api/consultations` (oldest first, counts the elf's own messages as unread, drops fields), despite a comment saying it is the same list.
+- `POST /api/appointments/{id}/book` logs the booking reason with `app.Logger.LogInformation` (health data in the logs, the very thing the contradiction allows).
+- `POST /api/appointments/{id}/cancel` deletes the row. The contract says the appointment is kept as `CANCELLED` (traceability) and the doctor's time is offered again as a new free slot: the history is lost and the slot disappears.
+- No ownership or role checks: any elf can cancel anyone's appointment, anyone can `PATCH` a status (an elf can mark an appointment `DONE`).
+- `GET /api/appointments` returns the booking reasons to `santa.claus`, the B2B client (the web app only hides them).
+- `AppointmentQueries.ForUser` is unused and gives different results from `GET /api/appointments` (newest first, includes free slots, doctors see every schedule, returns entities), despite a comment saying it is the same list.
 - `Doctor.IsAvailableWithinMinutes` compares seconds, so `GET /api/doctors?availableWithin=30` keeps only doctors free within 30 seconds; and `availableWithin` is not in the contract (contract-first broken).
-- `GET /api/consultations` returns `status` as an int (max of the enum values) instead of the `MessageStatus` enum: an `answered` message hides a newer `unread` one, and the web mirrors it with an int map.
-- `POST /api/consultations` hard-codes `Age = 0` and `Severity = LOW`; ids everywhere come from `Max(Id) + 1`.
 - Thin tests: only the contract smoke test; no API tests, no web tests.
 
 Web (`apps/web/src/`):
 
-- `components/ConsultationRow.tsx` fetches each consultation in its own `useEffect` (N+1 requests), with a hard-coded `http://localhost:8080` that bypasses the Vite proxy and `api.ts`, its own token header, and an empty `catch`.
-- The wait-time label exists twice with different results: `waitLabel` in `App.tsx` (from the API's `minutesUntil`, `<` bounds) and `api/doctors.ts` (from the client clock, `<=` bounds, other wording), so the top bar and the thread can disagree.
-- `api/` (folder) next to `api.ts`: two places called `api`, with `../api` resolving to the file.
+- `components/AppointmentRow.tsx` fetches its doctor in its own `useEffect` (N+1 requests), with a hard-coded `http://localhost:8080` that bypasses the Vite proxy and `api.ts`, and an empty `catch`.
+- The wait-time label exists twice with different results: `waitLabel` in `App.tsx` (from the API's `minutesUntil`, `<` bounds) and `api/doctors.ts` (from the client clock, `<=` bounds, other wording), so the top bar and the slot cards can disagree.
+- `api/doctors.ts` holds an appointment label, not doctors; and `api/` (folder) sits next to `api.ts`: two places called `api`.

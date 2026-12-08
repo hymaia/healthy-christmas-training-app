@@ -1,119 +1,174 @@
 openapi: 3.0.3
 info:
   title: Pôle Nord Santé — Healthy Christmas API
-  version: 1.0.0
-  description: Teleconsultation messaging for Santa's elves. API first — this contract is the source of truth.
+  version: 2.0.0
+  description: >
+    Teleconsultation scheduling for Santa's elves: doctors publish free slots,
+    elves book a video appointment, doctors run their schedule.
+    API first — this contract is the source of truth.
 servers:
   - url: http://localhost:8080
+components:
+  parameters:
+    Token:
+      name: X-PoleNordID-Token
+      in: header
+      required: true
+      description: PoleNordID session (stubbed SSO). `elf.*` = elf, `dr.*` = doctor, `santa.claus` = the B2B client.
+      schema: { type: string }
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer }
+  schemas:
+    User:
+      type: object
+      properties:
+        handle: { type: string }
+        role: { type: string, enum: [elf, doctor, client] }
+    Doctor:
+      type: object
+      properties:
+        id: { type: integer }
+        handle: { type: string }
+        name: { type: string }
+        nextAvailableAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Start of the doctor's earliest free slot (computed), null when none.
+        minutesUntil: { type: integer, nullable: true }
+    AppointmentStatus:
+      type: string
+      enum: [AVAILABLE, BOOKED, DONE, CANCELLED]
+    AvailableSlot:
+      type: object
+      properties:
+        id: { type: integer }
+        doctorId: { type: integer }
+        doctorName: { type: string }
+        startsAt: { type: string, format: date-time }
+        durationMinutes: { type: integer }
+    Appointment:
+      type: object
+      properties:
+        id: { type: integer }
+        doctorId: { type: integer }
+        startsAt: { type: string, format: date-time }
+        durationMinutes: { type: integer }
+        status: { $ref: '#/components/schemas/AppointmentStatus' }
+        elfId: { type: string, nullable: true }
+        reason: { type: string, nullable: true }
+        joinUrl:
+          type: string
+          nullable: true
+          description: Video call link, present while the appointment is BOOKED.
 paths:
   /api/me:
     get:
-      summary: Current user resolved from the PoleNordID session header (stubbed SSO)
+      summary: Current user resolved from the PoleNordID session header
       parameters:
-        - name: X-PoleNordID-Token
-          in: header
-          required: true
-          schema: { type: string }
+        - $ref: '#/components/parameters/Token'
       responses:
-        '200': { description: Current user }
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
   /api/doctors:
     get:
-      summary: Pool of doctors with their next availability (timestamp + computed minutes)
+      summary: Pool of doctors with their next free slot, soonest first
       responses:
-        '200': { description: Doctors sorted by nextAvailableAt }
-  /api/consultations:
-    get:
-      summary: List consultations (filtered by role — elves see their own, doctors/clients see all)
-      parameters:
-        - name: X-PoleNordID-Token
-          in: header
-          required: true
-          schema: { type: string }
-      responses:
-        '200': { description: Consultation list with unread counts }
-    post:
-      summary: Open a consultation
-      parameters:
-        - name: X-PoleNordID-Token
-          in: header
-          required: true
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [title]
-              properties:
-                title: { type: string }
-      responses:
-        '201': { description: Created }
-  /api/consultations:
-    get:
-      summary: (see above)
-  /api/consultations/{id}:
+        '200':
+          description: Doctors sorted by nextAvailableAt (doctors with no free slot last)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Doctor' }
+  /api/doctors/{id}:
     get:
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: integer }
-        - name: X-PoleNordID-Token
-          in: header
-          required: true
-          schema: { type: string }
+        - $ref: '#/components/parameters/Id'
       responses:
-        '200': { description: Consultation detail including messages }
+        '200':
+          description: One doctor
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Doctor' }
         '404': { description: Not found }
-  /api/consultations/{id}/messages:
+  /api/appointments/available:
     get:
+      summary: Free slots an elf can book, soonest first
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: integer }
-        - name: X-PoleNordID-Token
-          in: header
-          required: true
-          schema: { type: string }
+        - $ref: '#/components/parameters/Token'
       responses:
-        '200': { description: Message thread, newest first }
-    post:
-      summary: Send a message
+        '200':
+          description: Free slots starting after now
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AvailableSlot' }
+  /api/appointments:
+    get:
+      summary: Booked, done and cancelled appointments, soonest first
+      description: >
+        Elves see their own appointments, doctors see their own schedule,
+        the client (santa.claus) sees every appointment.
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: integer }
-        - name: X-PoleNordID-Token
-          in: header
-          required: true
-          schema: { type: string }
+        - $ref: '#/components/parameters/Token'
+      responses:
+        '200':
+          description: Appointments
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Appointment' }
+  /api/appointments/{id}/book:
+    post:
+      summary: Book a free slot for the current elf
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Token'
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [body]
+              required: [reason]
               properties:
-                body: { type: string }
-                photoUrl: { type: string, nullable: true }
+                reason: { type: string, description: Why the elf needs a doctor }
       responses:
-        '201': { description: Message created }
-  /api/messages/{id}/status:
-    patch:
-      summary: Update message status
+        '200':
+          description: The booked appointment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '400': { description: Missing reason }
+        '404': { description: Not found }
+        '409': { description: The slot is no longer free }
+  /api/appointments/{id}/cancel:
+    post:
+      summary: Cancel a booked appointment
+      description: >
+        The appointment is kept with status CANCELLED, for traceability, and the
+        doctor's time is offered again as a new AVAILABLE slot.
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: integer }
-        - name: X-PoleNordID-Token
-          in: header
-          required: true
-          schema: { type: string }
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Token'
+      responses:
+        '204': { description: Cancelled }
+        '404': { description: Not found }
+  /api/appointments/{id}/status:
+    patch:
+      summary: Update an appointment's status (the doctor marks it DONE)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/Token'
       requestBody:
         required: true
         content:
@@ -122,58 +177,11 @@ paths:
               type: object
               required: [status]
               properties:
-                status: { $ref: '#/components/schemas/MessageStatus' }
+                status: { $ref: '#/components/schemas/AppointmentStatus' }
       responses:
-        '200': { description: Updated }
-  /api/messages/{id}:
-    delete:
-      summary: Delete a message
-      responses:
-        '204': { description: Deleted }
-  /api/fixtures/thread:
-    get:
-      summary: Fixed sample thread (consultation 1042)
-      responses:
-        '200': { description: Fixture thread }
-components:
-  schemas:
-    SeverityLevel:
-      type: string
-      enum: [LOW, MEDIUM, HIGH]
-    MessageStatus:
-      type: string
-      enum: [unread, read, answered]
-    Workshop:
-      type: object
-      properties:
-        id: { type: integer }
-        code: { type: string }
-        name: { type: string }
-    Doctor:
-      type: object
-      properties:
-        id: { type: integer }
-        name: { type: string }
-        nextAvailableAt: { type: string, format: date-time }
-        minutesUntil: { type: integer }
-    Consultation:
-      type: object
-      properties:
-        id: { type: integer }
-        title: { type: string }
-        elfId: { type: string }
-        age: { type: integer, description: elf age in years }
-        severity: { $ref: '#/components/schemas/SeverityLevel' }
-        status: { $ref: '#/components/schemas/MessageStatus' }
-        unreadCount: { type: integer }
-        createdAt: { type: string, format: date-time }
-    Message:
-      type: object
-      properties:
-        id: { type: integer }
-        consultationId: { type: integer }
-        sender: { type: string }
-        body: { type: string }
-        photoUrl: { type: string, nullable: true }
-        status: { $ref: '#/components/schemas/MessageStatus' }
-        sentAt: { type: string, format: date-time }
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '404': { description: Not found }

@@ -1,7 +1,7 @@
 # Healthy Christmas (Pôle Nord Santé)
 
-Mini teleconsultation service for Santa's elves. B2B2C: Santa Claus is the client, elves are the end users.
-Asynchronous messaging only (no live chat): message + optional injury photo, statuses unread / read / answered, per-elf history.
+Teleconsultation scheduling for Santa's elves. B2B2C: Santa Claus is the client, elves are the end users.
+Doctors publish free slots; elves book a video appointment, then join the call at the booked time. Doctors run their schedule and mark appointments done.
 
 ## Apps
 
@@ -20,7 +20,9 @@ npm run dev:api        # API on :8080, seed data loaded on boot
 npm run dev:web        # web app on :5173
 ```
 
-Sign in with **PoleNordID** (stubbed): `elf.*` = elf, `dr.*` = doctor (pool in `GET /api/doctors`), `santa.claus` = the B2B client.
+Sign in with **PoleNordID** (stubbed): `elf.*` = elf, `dr.*` = doctor (`dr.holly`, `dr.noel`, `dr.eve`, `dr.gabriel`), `santa.claus` = the B2B client.
+
+The seed data is relative to the moment the API starts: restart the API to get fresh slots.
 
 ## Tests
 
