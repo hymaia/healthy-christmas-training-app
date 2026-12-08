@@ -149,10 +149,10 @@ public static class Seed
         var tomorrow = now.Date.AddDays(1);
 
         var holly = new Doctor { Id = 1, Handle = "dr.holly", Name = "Dr. Holly Berry" };
-        var noel = new Doctor { Id = 2, Handle = "dr.noel", Name = "Dr. Noel Fig" };
         var eve = new Doctor { Id = 3, Handle = "dr.eve", Name = "Dr. Eve Pine" };
         var gabriel = new Doctor { Id = 4, Handle = "dr.gabriel", Name = "Dr. Gabriel Snow" };
-        db.Doctors.AddRange(holly, noel, eve, gabriel);
+        var olaf = new Doctor { Id = 2, Handle = "dr.olaf", Name = "Dr. Olaf Snowman" };
+        db.Doctors.AddRange(holly, olaf, eve, gabriel);
 
         var id = 1;
         Appointment Free(Doctor d, DateTime at) =>
@@ -166,10 +166,6 @@ public static class Seed
             Free(holly, now.AddMinutes(70)),
             Free(holly, tomorrow.AddHours(9)),
             Free(holly, tomorrow.AddHours(14)),
-            Free(noel, now.AddMinutes(25)),
-            Free(noel, now.AddMinutes(100)),
-            Free(noel, now.AddHours(5)),
-            Free(noel, tomorrow.AddDays(1).AddHours(10)),
             Free(eve, now.AddMinutes(45)),
             Free(eve, now.AddHours(3)),
             Free(eve, tomorrow.AddHours(11)),
@@ -177,9 +173,12 @@ public static class Seed
             Free(gabriel, now.AddHours(8)),
             Free(gabriel, tomorrow.AddHours(16)),
             Free(gabriel, tomorrow.AddDays(2).AddHours(9)),
+            Free(olaf, now.AddMinutes(55)),
+            Free(olaf, now.AddHours(4)),
+            Free(olaf, tomorrow.AddHours(10)),
             // Booked, done and cancelled appointments
             Taken(holly, now.AddMinutes(40), "elf.bob", "My toe is stuck in the toy gear. It is swollen and hurts when I walk.", AppointmentStatus.BOOKED),
-            Taken(noel, now.AddDays(-1), "elf.bob", "Fingers go numb outside while loading the sleigh.", AppointmentStatus.DONE),
+            Taken(olaf, now.AddDays(-1), "elf.bob", "Fingers go numb outside while loading the sleigh.", AppointmentStatus.DONE),
             Taken(gabriel, now.AddDays(-3), "elf.bob", "Hat stuck on my ears since the workshop party.", AppointmentStatus.CANCELLED),
             Taken(eve, tomorrow.AddHours(8).AddMinutes(30), "elf.nora", "Ate 14 cookies at 3am, feeling terrible before delivery.", AppointmentStatus.BOOKED),
             Taken(holly, now.AddDays(-2), "elf.nora", "Sore throat from singing carols all night.", AppointmentStatus.DONE));

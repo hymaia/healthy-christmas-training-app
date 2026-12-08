@@ -40,6 +40,13 @@ await check('GET /api/doctors/{id} returns one doctor, 404 when unknown', async 
   assert((await get('/api/doctors/9999')).status === 404, 'expected 404');
 });
 
+await check('Dr. Olaf Snowman is in the doctor pool with a free slot', async () => {
+  const { body } = await get('/api/doctors');
+  const olaf = body.find(d => d.handle === 'dr.olaf');
+  assert(olaf && olaf.name === 'Dr. Olaf Snowman', 'dr.olaf missing');
+  assert(typeof olaf.nextAvailableAt === 'string', 'dr.olaf has no free slot');
+});
+
 await check('GET /api/appointments/available returns future free slots, soonest first', async () => {
   const { status, body } = await get('/api/appointments/available');
   assert(status === 200, `status ${status}`);
